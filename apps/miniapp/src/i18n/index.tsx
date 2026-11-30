@@ -15,9 +15,28 @@ export function translate(lang: Lang, key: MessageKey, params?: Record<string, s
 }
 
 const LangContext = createContext<Lang>('uz');
+const SetLangContext = createContext<(lang: Lang) => void>(() => {});
 
-export function I18nProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
-  return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
+export function I18nProvider({
+  lang,
+  onLang = () => {},
+  children,
+}: {
+  lang: Lang;
+  /** Switches the language (Profil → «Til»). */
+  onLang?: (lang: Lang) => void;
+  children: ReactNode;
+}) {
+  return (
+    <SetLangContext.Provider value={onLang}>
+      <LangContext.Provider value={lang}>{children}</LangContext.Provider>
+    </SetLangContext.Provider>
+  );
+}
+
+/** Switches the Mini App to another language and remembers it for the Mijoz. */
+export function useSetLang(): (lang: Lang) => void {
+  return useContext(SetLangContext);
 }
 
 /** One function per language, so `t` is stable across renders and safe in effect deps. */

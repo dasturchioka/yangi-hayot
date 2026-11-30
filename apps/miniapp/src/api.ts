@@ -80,6 +80,8 @@ function cachedGet<T>(path: string): Promise<T> {
 
 export const api = {
   me: () => apiGet<MeResponse>('/me'),
+  /** Profil → «Til»: stores RU/UZ for the Mini App and the bot. */
+  setTil: (lang: Lang) => apiSend('PUT', '/me/til', { lang }),
   /** All Sotuvdagi Loyihalar (both cities): the list screen splits them by city. */
   loyihalar: (lang: Lang) => cachedGet<LoyihalarResponse>(`/katalog/loyihalar?lang=${lang}`),
   loyiha: (id: number, lang: Lang) => cachedGet<LoyihaResponse>(`/katalog/loyihalar/${id}?lang=${lang}`),

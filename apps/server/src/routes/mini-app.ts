@@ -1,14 +1,15 @@
-import type { MeResponse, TaklifResponse, UlashishResponse } from '@yh/shared';
+import { LANGS, type MeResponse, type TaklifResponse, type UlashishResponse } from '@yh/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { requireMiniAppUser } from '../auth/mini-app-auth';
-import { ensureMijoz } from '../mijoz/mijoz';
+import { chooseLang, ensureMijoz } from '../mijoz/mijoz';
 import { taklifVisit, type Taklif } from '../taklif/taklif';
 import type { Skoring } from '../skoring/skoring';
 import type { Ulashish } from '../ulashish/ulashish';
 
 const Id = z.number().int().positive().max(2_147_483_647);
+const TilBody = z.object({ lang: z.enum(LANGS) }).strict();
 const UlashishBody = z.union([z.object({ xonadonId: Id }).strict(), z.object({ planirovkaId: Id }).strict()]);
 
 /** Mini App API: every route here requires valid initData. Mounted under /api. */
@@ -37,6 +38,15 @@ export async function miniAppRoutes(app: FastifyInstance, deps: AppDeps & { ulas
       manba: { first: m.firstManba, last: m.lastManba },
       start: visit.start,
     };
+  });
+
+  /** Profil → «Til»: the Mijoz picks RU/UZ in the Mini App; the bot answers in it from now on too. */
+  app.put('/me/til', async (req, reply) => {
+    const body = TilBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'lang' });
+    const m = await ensureMijoz(deps.db, req.telegramUser, deps.clock.now());
+    await chooseLang(deps.db, m.telegramId, body.data.lang, deps.clock.now());
+    return reply.code(204).send();
   });
 
   /** «Do'stingni taklif qil»: the Mijoz's personal bot link and how many friends came by it. */

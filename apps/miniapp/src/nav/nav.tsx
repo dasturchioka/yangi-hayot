@@ -1,5 +1,6 @@
+import { LANGS } from '@yh/shared';
 import type { ReactNode } from 'react';
-import { useLang, useT, type MessageKey } from '../i18n';
+import { useLang, useSetLang, useT, type MessageKey } from '../i18n';
 import {
   BookIcon,
   BuildingIcon,
@@ -168,6 +169,30 @@ function Tile({ route, icon, title, hint }: { route: Route; icon: ReactNode; tit
     </a>
   );
 }
+
+// ---------------------------------------------------------------- Profil: language
+
+/** Profil → «Til»: RU / UZ switch; the whole Mini App (and the bot) follows at once. */
+export function TilTanlash() {
+  const t = useT();
+  const lang = useLang();
+  const setLang = useSetLang();
+  return (
+    <section className="til-tanlash">
+      <h2 className="h3">{t('profil.til')}</h2>
+      <div className="segmented" role="radiogroup" aria-label={t('profil.til')}>
+        {LANGS.map((l) => (
+          <button key={l} role="radio" aria-checked={l === lang} className={l === lang ? 'active' : undefined} onClick={() => setLang(l)}>
+            {TIL_NOMI[l]}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Each language in itself, so a Mijoz who cannot read the current one still finds theirs. */
+const TIL_NOMI = { uz: "O'zbekcha", ru: 'Русский' } as const;
 
 // ---------------------------------------------------------------- Profil: menu rows under «Mening»
 

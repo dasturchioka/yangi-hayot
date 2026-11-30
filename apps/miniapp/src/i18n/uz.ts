@@ -20,6 +20,7 @@ export const uz: Dictionary = {
   'tab.bosh': 'Bosh',
   'tab.loyihalar': 'Loyihalar',
   'tab.sevimlilar': 'Sevimlilar',
+  'profil.til': 'Til',
   'tab.profil': 'Profil',
   'bosh.tagline': 'Tayyor uylar · Toshkent va Navoiy',
   'bosh.heroChip': 'Tayyor uylar',

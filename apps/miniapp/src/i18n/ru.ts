@@ -18,6 +18,7 @@ export const ru = {
   'tab.bosh': 'Главная',
   'tab.loyihalar': 'Проекты',
   'tab.sevimlilar': 'Избранное',
+  'profil.til': 'Язык',
   'tab.profil': 'Профиль',
   'bosh.tagline': 'Готовые дома · Ташкент и Навои',
   'bosh.heroChip': 'Готовые дома',

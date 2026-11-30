@@ -243,3 +243,14 @@
     animation: fade 160ms ease both;
   }
 }
+
+/* Profil → «Til» */
+.til-tanlash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yh-space-8);
+  margin-top: var(--yh-space-20);
+}
+.til-tanlash .h3 {
+  margin: 0;
+}

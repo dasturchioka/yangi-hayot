@@ -1,4 +1,4 @@
-import type { MijozDto } from '@yh/shared';
+import type { Lang, MijozDto } from '@yh/shared';
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { I18nProvider, useT } from './i18n';
@@ -15,11 +15,16 @@ import { XonadonScreen } from './katalog/xonadon';
 import { openStartScreen } from './start';
 import { TaklifScreen } from './taklif/TaklifScreen';
 import { getInitData, guessLang, setBackButton } from './telegram';
-import { BoshScreen, isTabRoute, ProfilMenu, TabBar } from './nav/nav';
+import { BoshScreen, isTabRoute, ProfilMenu, TabBar, TilTanlash } from './nav/nav';
 
 export function App() {
   const inTelegram = Boolean(getInitData());
   const [mijoz, setMijoz] = useState<MijozDto | null>(null);
+  const [tanlanganTil, setTanlanganTil] = useState<Lang | null>(null);
+  const setLang = (lang: Lang) => {
+    setTanlanganTil(lang);
+    api.setTil(lang).catch(() => {});
+  };
 
   // The Mijoz's stored language wins; until /me answers we guess from Telegram
   // and already load the catalog in parallel.
@@ -36,7 +41,7 @@ export function App() {
   }, [inTelegram]);
 
   return (
-    <I18nProvider lang={mijoz?.lang ?? guessLang()}>
+    <I18nProvider lang={tanlanganTil ?? mijoz?.lang ?? guessLang()} onLang={setLang}>
       {inTelegram ? <Screens /> : <OutsideTelegram />}
     </I18nProvider>
   );
@@ -118,6 +123,7 @@ function Screen({ route }: { route: Route }) {
       return (
         <>
           <MeningScreen />
+          <TilTanlash />
           <ProfilMenu />
         </>
       );
