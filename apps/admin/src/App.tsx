@@ -22,6 +22,8 @@ import { YozilishlarScreen } from './Yozilishlar';
  */
 interface Section {
   name: string;
+  /** Address in the URL hash (`#/xonadonlar`): a reload or a shared link opens the same section. */
+  slug: string;
   rollar: AdminRol[];
   render?: (admin: AdminDto, go: (section: string) => void) => React.ReactNode;
 }
@@ -29,27 +31,42 @@ interface Section {
 const SECTIONS: Section[] = [
   {
     name: 'Xonadonlar',
+    slug: 'xonadonlar',
     rollar: ['administrator', 'menejer'],
-    render: (a, go) => <XonadonlarScreen admin={a} onImport={() => go('Import')} />,
+    render: (a, go) => <XonadonlarScreen admin={a} onImport={() => go('import')} />,
   },
-  { name: 'Import', rollar: ['administrator', 'menejer'], render: () => <ImportScreen /> },
-  { name: 'Loyihalar', rollar: ['administrator'], render: () => <LoyihalarScreen /> },
-  { name: 'Yozilishlar', rollar: ['administrator', 'menejer'], render: (a) => <YozilishlarScreen admin={a} /> },
-  { name: 'Jurnal', rollar: ['administrator', 'menejer'], render: () => <JurnalScreen /> },
-  { name: 'Rassilka', rollar: ['administrator'], render: () => <RassilkaScreen /> },
-  { name: 'Takliflar', rollar: ['administrator'], render: () => <TakliflarScreen /> },
-  { name: 'Analitika', rollar: ['administrator'], render: () => <VoronkaScreen /> },
+  { name: 'Import', slug: 'import', rollar: ['administrator', 'menejer'], render: () => <ImportScreen /> },
+  { name: 'Loyihalar', slug: 'loyihalar', rollar: ['administrator'], render: () => <LoyihalarScreen /> },
+  { name: 'Yozilishlar', slug: 'yozilishlar', rollar: ['administrator', 'menejer'], render: (a) => <YozilishlarScreen admin={a} /> },
+  { name: 'Jurnal', slug: 'jurnal', rollar: ['administrator', 'menejer'], render: () => <JurnalScreen /> },
+  { name: 'Rassilka', slug: 'rassilka', rollar: ['administrator'], render: () => <RassilkaScreen /> },
+  { name: 'Takliflar', slug: 'takliflar', rollar: ['administrator'], render: () => <TakliflarScreen /> },
+  { name: 'Analitika', slug: 'analitika', rollar: ['administrator'], render: () => <VoronkaScreen /> },
   {
     name: 'Matnlar va sozlamalar',
+    slug: 'matnlar',
     rollar: ['administrator'],
     render: () => <MatnlarScreen />,
   },
-  { name: 'Foydalanuvchilar', rollar: ['administrator'], render: (a) => <FoydalanuvchilarScreen me={a} /> },
+  { name: 'Foydalanuvchilar', slug: 'foydalanuvchilar', rollar: ['administrator'], render: (a) => <FoydalanuvchilarScreen me={a} /> },
 ];
+
+const slugFromHash = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '');
+
+/** The open section's slug, kept in the URL hash so Back, reload and links work. */
+function useSectionSlug(): [string, (slug: string) => void] {
+  const [slug, setSlug] = useState(slugFromHash);
+  useEffect(() => {
+    const onChange = () => setSlug(slugFromHash());
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return [slug, (s) => (window.location.hash = `#/${s}`)];
+}
 
 export function App() {
   const [admin, setAdmin] = useState<AdminDto | null | undefined>(undefined);
-  const [section, setSection] = useState('Xonadonlar');
+  const [slug, go] = useSectionSlug();
   // Phones: off-canvas drawer; medium screens: the icon rail expanded over the content.
   const [navOpen, setNavOpen] = useState(false);
 
@@ -71,7 +88,7 @@ export function App() {
   if (admin === null) return <LoginScreen onLogin={setAdmin} />;
 
   const visible = SECTIONS.filter((s) => s.rollar.includes(admin.rol));
-  const current = visible.find((s) => s.name === section) ?? visible[0]!;
+  const current = visible.find((s) => s.slug === slug) ?? visible[0]!;
 
   async function logout() {
     await adminApi('POST', '/auth/logout').catch(() => undefined);
@@ -107,19 +124,16 @@ export function App() {
         <ul>
           {visible.map((s) => (
             <li key={s.name}>
-              <button
+              <a
                 className={s.name === current.name ? 'nav active' : 'nav'}
                 aria-current={s.name === current.name ? 'page' : undefined}
-                disabled={!s.render}
-                title={s.render ? s.name : `${s.name} — keyingi bosqichda qo'shiladi`}
-                onClick={() => {
-                  setSection(s.name);
-                  setNavOpen(false);
-                }}
+                href={`#/${s.slug}`}
+                title={s.name}
+                onClick={() => setNavOpen(false)}
               >
                 <SectionIcon name={s.name} />
                 <span className="nav-label">{s.name}</span>
-              </button>
+              </a>
             </li>
           ))}
         </ul>
@@ -136,7 +150,7 @@ export function App() {
       </nav>
       <main className="content" key={current.name}>
         {current.render ? (
-          current.render(admin, setSection)
+          current.render(admin, go)
         ) : (
           <div className="empty-panel">
             <p className="title">{current.name}</p>

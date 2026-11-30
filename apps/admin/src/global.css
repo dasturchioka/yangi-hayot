@@ -120,7 +120,7 @@ button:disabled {
   cursor: default;
 }
 
-button.nav {
+a.nav {
   width: 100%;
   text-align: left;
   border: none;
@@ -129,7 +129,7 @@ button.nav {
   background: none;
 }
 
-button.nav.active {
+a.nav.active {
   color: var(--yh-primary);
   background: var(--yh-surface);
 }

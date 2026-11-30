@@ -59,8 +59,9 @@ body {
   gap: 2px;
 }
 
-button.nav {
+a.nav {
   display: flex;
+  text-decoration: none;
   align-items: center;
   gap: 10px;
   min-height: 40px;
@@ -72,25 +73,22 @@ button.nav {
     background-color 140ms ease,
     color 140ms ease;
 }
-button.nav svg {
+a.nav svg {
   flex: none;
   color: var(--yh-muted);
 }
 @media (hover: hover) {
-  button.nav:not(:disabled):hover {
+  a.nav:hover {
     background: var(--yh-surface);
   }
 }
-button.nav.active {
+a.nav.active {
   background: var(--yh-status-free-bg);
   color: var(--yh-status-free-fg);
   font-weight: 600;
 }
-button.nav.active svg {
+a.nav.active svg {
   color: var(--yh-primary);
-}
-button.nav:disabled {
-  opacity: 0.45;
 }
 
 .me {
@@ -449,7 +447,7 @@ button.danger {
   .me-text {
     display: none;
   }
-  button.nav {
+  a.nav {
     justify-content: center;
     padding: 0;
   }
@@ -479,7 +477,7 @@ button.danger {
   .nav-open .nav-label {
     display: inline;
   }
-  .nav-open button.nav {
+  .nav-open a.nav {
     justify-content: flex-start;
     padding: 0 12px;
   }
@@ -564,7 +562,7 @@ button.danger {
   .nav-label {
     display: inline;
   }
-  button.nav {
+  a.nav {
     justify-content: flex-start;
     padding: 0 12px;
   }
