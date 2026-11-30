@@ -6,7 +6,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run of the deployed branch: it may be in the middle of a deploy.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/spec/1-yangi-mini-app' }}
 
 jobs:
   test:
@@ -33,3 +34,26 @@ jobs:
       # Server API tests start PostgreSQL via Testcontainers (Docker is preinstalled on ubuntu-latest).
       - run: pnpm test
       - run: pnpm build
+
+  # CD: a green push to the branch the client sees goes to yangihayot.dasturchioka.uz.
+  # The deploy key may only run /usr/local/bin/yangihayot-deploy (deploy/ssh-deploy.sh).
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/spec/1-yangi-mini-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-yangihayot
+      cancel-in-progress: false
+    steps:
+      - name: Deploy over SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "root@$DEPLOY_HOST" "$GITHUB_REF_NAME"

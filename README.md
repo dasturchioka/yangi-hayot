@@ -82,3 +82,13 @@ docker compose exec server node dist/katalog/seed-cli.js                 # boshl
 docker compose exec -it server node dist/admin/create-admin-cli.js <login> administrator "<Ism>"   # birinchi admin (parol so'raladi)
 docker compose exec server node dist/db/migrate-cli.js                   # migratsiyalar (start'da ham qo'llanadi)
 ```
+
+### CD (avtomatik deploy)
+
+`spec/1-yangi-mini-app`ga push → CI (typecheck, test, build) yashil bo'lsa → `deploy` job serverga (`yangihayot.dasturchioka.uz`, `/opt/yangi-hayot`) SSH bilan kiradi. Deploy kaliti faqat `/usr/local/bin/yangihayot-deploy` (= `deploy/ssh-deploy.sh`) ni ishga tushira oladi: u branch'ni `git fetch` + `checkout` qiladi, so'ng `deploy/deploy.sh` — baza dump'i (`deploy/backups/deploy-*.dump`, 14 kun), image'lar build, `up -d`, `/health` kutish.
+
+- GitHub secret'lari: `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`.
+- Qo'lda: serverda `SSH_ORIGINAL_COMMAND=spec/1-yangi-mini-app yangihayot-deploy`.
+- `deploy/ssh-deploy.sh` o'zgarsa, serverga qayta nusxalang: `scp deploy/ssh-deploy.sh root@<host>:/usr/local/bin/yangihayot-deploy`.
+- Boshqa branch'ni deploy qilish uchun `.github/workflows/ci.yml`dagi branch nomini (ikki joyda) almashtiring.
+
