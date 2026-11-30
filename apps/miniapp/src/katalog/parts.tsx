@@ -118,11 +118,6 @@ export function HolatBadge({ holat }: { holat: PlanirovkaHolati }) {
   return <span className={`badge badge-${holat}`}>{t(HOLAT_KEY[holat])}</span>;
 }
 
-export function BoshBadge({ n }: { n: number }) {
-  const t = useT();
-  return <span className="badge badge-sotuvda">{t('bosh.count', { n })}</span>;
-}
-
 /** Hidden when there is no video link (server gives only Telegram / YouTube ones). */
 export function VideoButton({ video }: { video: VideoDto | null }) {
   const t = useT();

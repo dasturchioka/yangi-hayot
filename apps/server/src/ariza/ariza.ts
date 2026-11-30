@@ -506,7 +506,7 @@ async function loadKontekst(
       `SELECT l.id AS loyiha_id, l.nomi AS loyiha_nomi, l.crm_responsible_id AS responsible, b.nomi AS blok_nomi,
               p.id, p.xonalar, p.maydon, p.nomi, p.boshlangich_narx AS narx, p.qolda_narx
          FROM planirovka_view p JOIN blok b ON b.id = p.blok_id JOIN loyiha l ON l.id = b.loyiha_id
-        WHERE p.id = $1 AND l.holat = 'sotuvda'`,
+        WHERE p.id = $1`,
       [planirovkaId],
     );
     const r = rows[0];
@@ -530,7 +530,7 @@ async function loadKontekst(
   }
   if (loyihaId !== null) {
     const { rows } = await db.query<{ id: number; nomi: string; responsible: string | null }>(
-      `SELECT id, nomi, crm_responsible_id AS responsible FROM loyiha WHERE id = $1 AND holat = 'sotuvda'`,
+      `SELECT id, nomi, crm_responsible_id AS responsible FROM loyiha WHERE id = $1`,
       [loyihaId],
     );
     const r = rows[0];

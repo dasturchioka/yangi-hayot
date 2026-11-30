@@ -53,15 +53,10 @@ async function seedKatalog() {
     shahar: 'navoiy',
     bloklar: [blok('A', [{ xonalar: 2, maydon: 56, boshlangichNarx: mln(300), bosh: 5 }])],
   });
-  await seedLoyiha(t.db, {
-    nomi: 'Topshirilgan',
-    holat: 'topshirilgan',
-    bloklar: [blok('A', [{ xonalar: 2, maydon: 50, boshlangichNarx: mln(200), bosh: 5 }])],
-  });
 }
 
 describe('Planirovkalar filtri', () => {
-  it('without filters lists every Planirovka of Sotuvdagi Loyihalar, cheapest first, unpriced last', async () => {
+  it('without filters lists every Planirovka, cheapest first, unpriced last', async () => {
     await seedKatalog();
     expect(await found('')).toEqual([
       'Navoiy 9 A 2x56',

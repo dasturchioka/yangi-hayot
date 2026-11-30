@@ -11,11 +11,6 @@ export type Route =
   | { name: 'loyiha'; id: number }
   /** Planirovkalar of a Loyiha, one Blok at a time (`blokId` absent = the first). */
   | { name: 'planirovkalar'; loyihaId: number; blokId?: number }
-  /**
-   * Shaxmatka of a Blok (#23, UF-1): `filtr.blokId` names the Blok (absent = the first), the rest of the
-   * filter highlights matching cells; `planirovkaId` highlights one Planirovka's Xonadonlar; `sheet` = filter sheet open.
-   */
-  | { name: 'shaxmatka'; loyihaId: number; filtr: PlanirovkaFiltr; planirovkaId?: number; sheet?: boolean }
   | { name: 'planirovka'; id: number }
   /** Xonadon kartochkasi (#23). */
   | { name: 'xonadon'; id: number }
@@ -94,15 +89,10 @@ export function parseRoute(hash: string): Route {
       const blokId = Number(q.get('blok')) || undefined;
       return { name: 'planirovkalar', loyihaId: id, ...(blokId ? { blokId } : {}) };
     }
+    // The shaxmatka was removed from the Mini App; its old links open the Blok's Planirovkalar.
     if (parts[2] === 'shaxmatka') {
-      const planirovkaId = Number(q.get('planirovka')) || undefined;
-      return {
-        name: 'shaxmatka',
-        loyihaId: id,
-        filtr: parseFiltr(q),
-        ...(planirovkaId ? { planirovkaId } : {}),
-        ...(q.get('sheet') === '1' ? { sheet: true } : {}),
-      };
+      const blokId = parseFiltr(q).blokId;
+      return { name: 'planirovkalar', loyihaId: id, ...(blokId ? { blokId } : {}) };
     }
     return { name: 'loyiha', id };
   }
@@ -138,13 +128,6 @@ export function href(route: Route): string {
       return `#/loyiha/${route.id}`;
     case 'planirovkalar':
       return `#/loyiha/${route.loyihaId}/planirovkalar${route.blokId ? `?blok=${route.blokId}` : ''}`;
-    case 'shaxmatka': {
-      const q = new URLSearchParams(filtrQuery(route.filtr));
-      if (route.planirovkaId) q.set('planirovka', String(route.planirovkaId));
-      if (route.sheet) q.set('sheet', '1');
-      const qs = q.toString();
-      return `#/loyiha/${route.loyihaId}/shaxmatka${qs ? `?${qs}` : ''}`;
-    }
     case 'planirovka':
       return `#/planirovka/${route.id}`;
     case 'xonadon':

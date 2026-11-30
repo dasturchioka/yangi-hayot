@@ -8,6 +8,7 @@ import type {
   FiltrVariantlariResponse,
   LoyihaCardDto,
   LoyihaDto,
+  LoyihaHolati,
   PlanirovkaDto,
   PlanirovkaFiltr,
   PlanirovkaHolati,
@@ -25,7 +26,8 @@ import type { InfratuzilmaInput, Lokal } from './seed';
  * Read side of the Katalog, shared by the Mini App and the AI-menejer API so
  * both always show the same prices and holatlar.
  *
- * Only Sotuvdagi Loyihalar are visible. The whole visible catalog is small
+ * Sotuvda and Topshirilgan Loyihalar are both visible (one list, Sotuvda
+ * first; the card shows the holat). The whole visible catalog is small
  * (tens of Loyihalar, hundreds of Planirovkalar), so it is read in one go and
  * kept in memory for at most `ttlMs` (default 30 s): a change in the database
  * reaches the Mijoz within a minute without any invalidation. Writers in this
@@ -33,21 +35,21 @@ import type { InfratuzilmaInput, Lokal } from './seed';
  */
 export interface Katalog {
   loyihalar(q: { shahar?: Shahar; lang: Lang }): Promise<LoyihaCardDto[]>;
-  /** null when there is no such Sotuvdagi Loyiha. */
+  /** null when there is no such Loyiha. */
   loyiha(id: number, lang: Lang): Promise<LoyihaDto | null>;
-  /** null when there is no such Planirovka in a Sotuvdagi Loyiha. Sotilgan ones are returned. */
+  /** null when there is no such Planirovka. Sotilgan ones are returned. */
   planirovka(id: number, lang: Lang): Promise<PlanirovkaDto | null>;
   /** Planirovkalar matching the filter (#10), cheapest first, «Narx so'rov bo'yicha» last. */
   planirovkalar(filtr: PlanirovkaFiltr, lang: Lang): Promise<PlanirovkaDto[]>;
   /** Loyihalar/Bloklar and narx/maydon bounds of a city (or both) for the filter sheet. Budget ranges: see kviz/byudjet. */
   filtrVariantlari(shahar?: Shahar): Promise<Omit<FiltrVariantlariResponse, 'byudjet'>>;
-  /** All Xonadonlar of a Blok (shaxmatka), by qavat then raqam; null when no such Blok in a Sotuvdagi Loyiha. */
+  /** All Xonadonlar of a Blok (shaxmatka), by qavat then raqam; null when no such Blok. */
   blokXonadonlari(blokId: number): Promise<BlokXonadonlarResponse | null>;
-  /** null when no such Xonadon in a Sotuvdagi Loyiha. Sotilgan ones are returned. */
+  /** null when no such Xonadon. Sotilgan ones are returned. */
   xonadon(id: number): Promise<XonadonDto | null>;
   /** Xonadonlar matching the filter (`xonadonMos`), by Loyiha, Blok, qavat, raqam (#23). */
   xonadonlar(filtr: PlanirovkaFiltr): Promise<XonadonDto[]>;
-  /** Compact shaxmatka of a Blok (#23); null when no such Blok in a Sotuvdagi Loyiha. */
+  /** Compact shaxmatka of a Blok (#23); null when no such Blok. */
   shaxmatka(blokId: number): Promise<ShaxmatkaResponse | null>;
   invalidate(): void;
 }
@@ -88,6 +90,7 @@ interface LoyihaRow {
   fotolar: string[];
   video_url: string | null;
   qavatlar_soni: number | null;
+  holat: LoyihaHolati;
   lat: number | null;
   lng: number | null;
   infratuzilma: InfratuzilmaInput[];
@@ -142,30 +145,27 @@ async function loadSnapshot(db: pg.Pool, now: number): Promise<Snapshot> {
   const loyihalar = (
     await db.query<LoyihaRow>(
       `SELECT id, slug, nomi, shahar, manzil, qisqa_tavsif, tavsif, fotolar, video_url, qavatlar_soni,
-              lat, lng, infratuzilma
-         FROM loyiha WHERE holat = 'sotuvda' ORDER BY tartib, nomi, id`,
+              holat, lat, lng, infratuzilma
+         FROM loyiha ORDER BY holat = 'topshirilgan', tartib, nomi, id`,
     )
   ).rows;
   const bloklar = (
     await db.query<BlokRow>(
-      `SELECT b.id, b.loyiha_id, b.nomi FROM blok b JOIN loyiha l ON l.id = b.loyiha_id
-        WHERE l.holat = 'sotuvda' ORDER BY b.tartib, b.nomi, b.id`,
+      `SELECT b.id, b.loyiha_id, b.nomi FROM blok b ORDER BY b.tartib, b.nomi, b.id`,
     )
   ).rows;
   const planirovkalar = (
     await db.query<PlanirovkaRow>(
       `SELECT p.id, p.blok_id, p.xonalar, p.maydon, p.nomi, p.chizma_url, p.video_url, p.boshlangich_narx,
               p.qolda_narx, p.bosh, p.bron, p.sotilgan
-         FROM planirovka_view p JOIN blok b ON b.id = p.blok_id JOIN loyiha l ON l.id = b.loyiha_id
-        WHERE l.holat = 'sotuvda' ORDER BY p.xonalar, p.maydon, p.tartib, p.id`,
+         FROM planirovka_view p ORDER BY p.xonalar, p.maydon, p.tartib, p.id`,
     )
   ).rows;
 
   const xonadonlar = (
     await db.query<XonadonRow>(
       `SELECT x.id, x.blok_id, x.planirovka_id, x.qavat, x.raqam, x.narx, x.holat
-         FROM xonadon x JOIN blok b ON b.id = x.blok_id JOIN loyiha l ON l.id = b.loyiha_id
-        WHERE l.holat = 'sotuvda' ORDER BY x.qavat, x.raqam, x.id`,
+         FROM xonadon x ORDER BY x.qavat, x.raqam, x.id`,
     )
   ).rows;
 
@@ -284,6 +284,7 @@ export function createKatalog(deps: { db: pg.Pool; clock: Clock; ttlMs?: number 
       slug: l.slug,
       nomi: l.nomi,
       shahar: l.shahar,
+      holat: l.holat,
       manzil: l.manzil[lang],
       qisqaTavsif: l.qisqa_tavsif ? l.qisqa_tavsif[lang] : null,
       foto: l.fotolar[0] ?? null,

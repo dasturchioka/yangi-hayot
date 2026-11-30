@@ -114,12 +114,12 @@ describe('Katalog in the admin-panel', () => {
     expect((await call('PATCH', `/xonadonlar/${xonadonlar[0].id}`, menejer, { holat: 'bron' })).statusCode).toBe(200);
   });
 
-  it('hides a Loyiha from the Mini App once it is Topshirilgan, but keeps it in the admin-panel', async () => {
+  it('marks a Loyiha Topshirilgan in the Mini App too, and keeps it in the admin-panel', async () => {
     const { loyiha } = await createKatalog();
 
     await call('PATCH', `/loyihalar/${loyiha.id}`, admin, { holat: 'topshirilgan' });
 
-    expect((await miniApp(`/loyihalar/${loyiha.id}`)).statusCode).toBe(404);
+    expect((await miniApp(`/loyihalar/${loyiha.id}`)).json().loyiha.holat).toBe('topshirilgan');
     const list = (await call('GET', '/loyihalar', admin)).json().loyihalar;
     expect(list).toEqual([
       expect.objectContaining({ id: loyiha.id, holat: 'topshirilgan', bloklarSoni: 1, planirovkalarSoni: 1, jami: 10 }),

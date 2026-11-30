@@ -75,13 +75,13 @@ describe('Sevimlilar', () => {
     expect(await list(aziz)).toEqual([]);
   });
 
-  it('hides a sevimli whose Loyiha left the katalog (Topshirilgan)', async () => {
+  it('keeps a sevimli whose Loyiha became Topshirilgan (still in the katalog)', async () => {
     const [p2] = await twoPlanirovkalar();
     await add(aziz, p2);
     await t.db.query(`UPDATE loyiha SET holat = 'topshirilgan'`);
     t.clock.advance({ minutes: 1 });
 
-    expect(await list(aziz)).toEqual([]);
+    expect(await list(aziz)).toHaveLength(1);
   });
 
   it('requires initData', async () => {

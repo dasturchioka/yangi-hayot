@@ -1,4 +1,4 @@
-import type { Kontent, KontentBolimi, KontentResponse, Lang, Matn, PortfolioLoyihaDto, Shahar } from '@yh/shared';
+import type { Kontent, KontentBolimi, KontentResponse, Lang } from '@yh/shared';
 import type pg from 'pg';
 import { getSetting, setSetting } from '../settings/settings';
 
@@ -21,32 +21,9 @@ export async function saveKontentBolimi<K extends KontentBolimi>(
   await setSetting(db, bolim, value as Parameters<typeof setSetting<K>>[2], now);
 }
 
-/** Topshirilgan Loyihalar for the «Biz haqimizda» portfolio. The katalog never shows them. */
-export async function portfolio(db: pg.Pool, lang: Lang): Promise<PortfolioLoyihaDto[]> {
-  const { rows } = await db.query<{
-    id: number;
-    nomi: string;
-    shahar: Shahar;
-    manzil: Matn;
-    qisqa_tavsif: Matn | null;
-    fotolar: string[];
-  }>(
-    `SELECT id, nomi, shahar, manzil, qisqa_tavsif, fotolar FROM loyiha
-     WHERE holat = 'topshirilgan' ORDER BY shahar, tartib, id`,
-  );
-  return rows.map((r) => ({
-    id: r.id,
-    nomi: r.nomi,
-    shahar: r.shahar,
-    manzil: r.manzil[lang],
-    qisqaTavsif: r.qisqa_tavsif?.[lang] || null,
-    foto: r.fotolar[0] ?? null,
-  }));
-}
-
 /** What the Mini App shows, in one language. */
 export async function kontentFor(db: pg.Pool, lang: Lang): Promise<KontentResponse> {
-  const [k, loyihalar] = await Promise.all([readKontent(db), portfolio(db, lang)]);
+  const k = await readKontent(db);
   const s = k.sotibOlish;
   const b = k.bizHaqimizda;
   const c = k.kontaktlar;
@@ -63,7 +40,6 @@ export async function kontentFor(db: pg.Pool, lang: Lang): Promise<KontentRespon
       matn: b.matn[lang],
       foto: b.foto,
       raqamlar: b.raqamlar.map((x) => ({ qiymat: x.qiymat, nomi: x.nomi[lang] })),
-      portfolio: loyihalar,
     },
     kontaktlar: {
       telefon: c.telefon,

@@ -208,7 +208,7 @@ export function Kontekst({
             title: `${p.loyihaNomi} · № ${x.blokNomi}-${x.raqam}`,
             meta: [
               t('planirovka.short', { n: x.xonalar, maydon: formatMaydon(x.maydon) }),
-              t('shaxmatka.qavat', { n: x.qavat }),
+              t('xonadon.qavat', { n: x.qavat }),
               formatSomMln(t, x.narx),
             ].join(' · '),
           }),

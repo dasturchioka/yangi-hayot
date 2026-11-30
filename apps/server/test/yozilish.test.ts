@@ -181,10 +181,8 @@ describe('booking', () => {
     expect((await at('2026-11-24', '10:00', malika, '935554433')).statusCode).toBe(201);
   });
 
-  it('rejects an unknown or Topshirilgan Loyiha and a bad phone', async () => {
-    const old = await loyiha({ holat: 'topshirilgan' });
+  it('rejects an unknown Loyiha and a bad phone', async () => {
     const body = { sana: '2026-11-24', vaqt: '10:00', name: 'Aziz', phone: '901234567' };
-    expect((await yozil({ ...body, loyihaId: old.id })).statusCode).toBe(400);
     expect((await yozil({ ...body, loyihaId: 99999 })).statusCode).toBe(400);
     const l = await loyiha();
     expect((await yozil({ ...body, loyihaId: l.id, phone: '12' })).json()).toEqual({ error: 'phone' });

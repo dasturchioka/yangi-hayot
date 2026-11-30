@@ -66,12 +66,14 @@ export interface InfratuzilmaDto {
   masofa: string | null;
 }
 
-/** Loyiha in the list (Sotuvda only). */
+/** Loyiha in the list: Sotuvda and Topshirilgan together, Sotuvda first. */
 export interface LoyihaCardDto {
   id: number;
   slug: string;
   nomi: string;
   shahar: Shahar;
+  /** Topshirilgan ones show a «Topshirilgan» chip on the card. */
+  holat: LoyihaHolati;
   manzil: string;
   qisqaTavsif: string | null;
   /** First photo, or null. */

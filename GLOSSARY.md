@@ -9,7 +9,7 @@ Yangi Hayot quradigan yoki qurgan turar-joy majmuasi (masalan, Jozibali Maskan, 
 _Avoid_: ЖК, obyekt, kompleks
 
 **Loyiha holati**:
-Sotuvda (katalogda ko'rinadi) yoki Topshirilgan (faqat kompaniya portfoliosida).
+Sotuvda yoki Topshirilgan; ikkalasi ham katalogda bitta ro'yxatda (Sotuvda oldin), Topshirilgan kartochkada «Topshirilgan» belgisi bilan.
 _Avoid_: Tugallangan, arxiv
 
 **Blok**:

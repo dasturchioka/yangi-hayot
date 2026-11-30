@@ -11,17 +11,17 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useLang, useT, type MessageKey, type Translate } from '../i18n';
-import { ChevronRightIcon, GridIcon, InfraIcon, PhoneIcon, PhotoIcon, PinIcon, PlayIcon } from '../icons';
-import { BlokHead, xonadonlarRoute } from './shaxmatka';
+import { InfraIcon, PhotoIcon, PinIcon, PlayIcon } from '../icons';
+import { BlokHead } from './xonadon';
 import { href, replaceRoute, type Route } from '../router';
 import { SevimliButton, UlashishButton } from '../sevimlilar/screens';
-import { VideoYozilishLink, YozilishButton } from '../kontent/cta';
+import { QongiroqButton, VideoYozilishLink, YozilishButton } from '../kontent/cta';
 import '../yozilish/yozilish.css';
 import { openExternal } from '../telegram';
 import { useAutoSlide } from '../useAutoSlide';
 import { useLoad, type Load } from '../useLoad';
 import { formatMaydon, formatNarx, joyNomi } from './format';
-import { ArizaButton, BoshBadge, Chizma, HolatBadge, Loaded, PlanirovkaRow, VideoButton } from './parts';
+import { ArizaButton, Chizma, HolatBadge, Loaded, PlanirovkaRow, VideoButton } from './parts';
 
 // ---------------------------------------------------------------- city choice, shared by Bosh and Loyihalar
 
@@ -125,7 +125,7 @@ function LoyihaCard({ l, eager }: { l: LoyihaCardDto; eager: boolean }) {
         <div className="loyiha-cover-chips">
           <span className="chip-on-photo">
             <span className="chip-dot" aria-hidden />
-            {t('loyiha.tayyor')}
+            {t(l.holat === 'topshirilgan' ? 'loyiha.topshirilgan' : 'loyiha.tayyor')}
           </span>
           {l.video && (
             <span className="chip-on-photo chip-on-photo-dark">
@@ -147,12 +147,6 @@ function LoyihaCard({ l, eager }: { l: LoyihaCardDto; eager: boolean }) {
           {facts && <p className="caption muted">{facts}</p>}
           <p className="price-sm">{formatNarx(t, l.boshlangichNarx)}</p>
         </div>
-        {l.boshXonadonlar > 0 && (
-          <span className="bosh-box">
-            <b>{l.boshXonadonlar}</b>
-            <span>{t('bosh.short')}</span>
-          </span>
-        )}
       </div>
     </a>
   );
@@ -168,7 +162,7 @@ export function LoyihaRowCard({ l }: { l: LoyihaCardDto }) {
       <span className="loyiha-row-text">
         <span className="title">{l.nomi}</span>
         <span className="caption muted loyiha-row-meta">{meta}</span>
-        {l.boshXonadonlar > 0 && <BoshBadge n={l.boshXonadonlar} />}
+        {l.holat === 'topshirilgan' && <span className="badge badge-topshirilgan">{t('loyiha.topshirilgan')}</span>}
         <span className="loyiha-row-price">{formatNarx(t, l.boshlangichNarx)}</span>
       </span>
     </a>
@@ -336,8 +330,8 @@ function Loyiha({ l }: { l: LoyihaDto }) {
       <div className="sticky-actions actions-split">
         <YozilishButton loyihaId={l.id} label="yozilish.qisqa" />
         {hasPlanirovkalar ? (
-          <a className="button-primary" href={href(xonadonlarRoute(l.id))}>
-            {t('loyiha.xonadonlar', { n: l.boshXonadonlar })}
+          <a className="button-primary" href={href({ name: 'planirovkalar', loyihaId: l.id })}>
+            {t('loyiha.planirovkalar')}
           </a>
         ) : (
           <ArizaButton loyihaId={l.id} />
@@ -373,7 +367,6 @@ export function PlanirovkalarScreen({ loyihaId, blokId }: { loyihaId: number; bl
             <BlokHead
               loyiha={loyiha}
               blokId={blok?.id}
-              view="planirovkalar"
               onBlok={(id) => replaceRoute({ name: 'planirovkalar', loyihaId, blokId: id })}
             />
             {!blok && <p className="muted">{t('loyiha.noPlanirovkalar')}</p>}
@@ -464,12 +457,6 @@ function Planirovka({ p }: { p: PlanirovkaDto }) {
         </div>
       </div>
 
-      <a className="shx-link" href={href({ name: 'shaxmatka', loyihaId: p.loyihaId, filtr: { blokId: p.blokId }, planirovkaId: p.id })}>
-        <GridIcon />
-        <span>{t('planirovka.xonadonlari')}</span>
-        <ChevronRightIcon />
-      </a>
-
       {p.holat === 'band' && <p className="note note-band">{t('holat.bandHint')}</p>}
 
       {!sold && sozlama && (
@@ -485,14 +472,7 @@ function Planirovka({ p }: { p: PlanirovkaDto }) {
 
       {!sold && (
         <div className="sticky-actions actions-call">
-          <a
-            className="button-secondary button-square"
-            href={href({ name: 'ariza', planirovkaId: p.id })}
-            aria-label={t('planirovka.qongiroq')}
-            title={t('planirovka.qongiroq')}
-          >
-            <PhoneIcon />
-          </a>
+          <QongiroqButton planirovkaId={p.id} />
           <YozilishButton primary loyihaId={p.loyihaId} planirovkaId={p.id} />
         </div>
       )}

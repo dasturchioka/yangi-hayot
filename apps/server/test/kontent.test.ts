@@ -2,7 +2,6 @@ import type { KontentResponse } from '@yh/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adminLogin } from './support/admin';
 import { signInitData, tmaAuth } from './support/init-data';
-import { blok, seedLoyiha } from './support/katalog';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const aziz = { id: 700000001, first_name: 'Aziz', language_code: 'uz' };
@@ -125,35 +124,5 @@ describe('Kontent: «Qanday sotib olish», FAQ, «Biz haqimizda», kontaktlar', 
       expect((await put('kontaktlar', menejer, current.kontaktlar)).statusCode).toBe(403);
       expect((await put('kontaktlar', {}, current.kontaktlar)).statusCode).toBe(401);
     });
-  });
-
-  it('«Biz haqimizda» portfolio lists Topshirilgan Loyihalar, which the katalog does not show', async () => {
-    const topshirilgan = await seedLoyiha(t.db, {
-      nomi: 'Bahor',
-      shahar: 'navoiy',
-      holat: 'topshirilgan',
-      manzil: { uz: 'Navoiy shahri', ru: 'город Навои' },
-      fotolar: ['/media/loyiha/navoiy/bahor.webp'],
-    });
-    await seedLoyiha(t.db, { nomi: 'Jozibali Maskan', bloklar: [blok('A', [{}])] });
-
-    const ru = await kontent('ru');
-    expect(ru.bizHaqimizda.portfolio).toEqual([
-      {
-        id: topshirilgan.id,
-        nomi: 'Bahor',
-        shahar: 'navoiy',
-        manzil: 'город Навои',
-        qisqaTavsif: null,
-        foto: '/media/loyiha/navoiy/bahor.webp',
-      },
-    ]);
-
-    const katalog = await t.app.inject({
-      method: 'GET',
-      url: '/api/katalog/loyihalar?lang=ru',
-      headers: tmaAuth(signInitData(aziz, { authDate: t.clock.now() })),
-    });
-    expect(katalog.json().loyihalar.map((l: { nomi: string }) => l.nomi)).toEqual(['Jozibali Maskan']);
   });
 });

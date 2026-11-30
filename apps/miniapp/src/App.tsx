@@ -11,7 +11,7 @@ import { SevimlilarScreen, TaqqoslashScreen } from './sevimlilar/screens';
 import { MeningScreen, YozilishKochirishScreen, YozilishKorishScreen, YozilishScreen } from './yozilish/screens';
 import { KvizScreen } from './kviz/KvizScreen';
 import { TanlashScreen } from './tanlash/TanlashScreen';
-import { ShaxmatkaScreen, XonadonScreen } from './katalog/shaxmatka';
+import { XonadonScreen } from './katalog/xonadon';
 import { openStartScreen } from './start';
 import { TaklifScreen } from './taklif/TaklifScreen';
 import { getInitData, guessLang, setBackButton } from './telegram';
@@ -82,8 +82,6 @@ function Screen({ route }: { route: Route }) {
       return <LoyihaScreen key={route.id} id={route.id} />;
     case 'planirovkalar':
       return <PlanirovkalarScreen key={route.loyihaId} loyihaId={route.loyihaId} blokId={route.blokId} />;
-    case 'shaxmatka':
-      return <ShaxmatkaScreen key={route.loyihaId} route={route} />;
     case 'planirovka':
       return <PlanirovkaScreen key={route.id} id={route.id} />;
     case 'xonadon':

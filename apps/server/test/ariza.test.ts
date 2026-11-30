@@ -146,10 +146,8 @@ describe("note, mas'ul, Manba", () => {
     expect(withLoyiha).not.toContain('Planirovka:');
   });
 
-  it('rejects unknown or Topshirilgan Loyihalar, a bad phone and an empty name', async () => {
-    const { id: topshirilgan } = await seedLoyiha(t.db, { holat: 'topshirilgan' });
-
-    expect((await postAriza({ name: 'Aziz', phone: '901234567', loyihaId: topshirilgan })).statusCode).toBe(400);
+  it('rejects an unknown Loyiha or Planirovka, a bad phone and an empty name', async () => {
+    expect((await postAriza({ name: 'Aziz', phone: '901234567', loyihaId: 999999 })).statusCode).toBe(400);
     expect((await postAriza({ name: 'Aziz', phone: '901234567', planirovkaId: 999999 })).statusCode).toBe(400);
     expect((await postAriza({ name: 'Aziz', phone: '12345' })).statusCode).toBe(400);
     expect((await postAriza({ name: ' ', phone: '901234567' })).statusCode).toBe(400);

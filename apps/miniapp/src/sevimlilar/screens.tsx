@@ -100,7 +100,7 @@ function xonadonQatori(t: Translate, { xonadon: x, planirovka: p }: SevimliXonad
     route: { name: 'xonadon', id: x.id },
     chizma: p.chizma,
     title: t('planirovka.short', { n: x.xonalar, maydon: formatMaydon(x.maydon) }),
-    caption: [p.loyihaNomi, `№ ${x.blokNomi}-${x.raqam}`, t('shaxmatka.qavat', { n: x.qavat })].join(' · '),
+    caption: [p.loyihaNomi, `№ ${x.blokNomi}-${x.raqam}`, t('xonadon.qavat', { n: x.qavat })].join(' · '),
     price: x.narx === null ? t('narx.onRequest') : formatSom(t, x.narx),
     holat: XONADON_HOLATI_BADGE[x.holat],
   };

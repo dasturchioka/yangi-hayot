@@ -1,3 +1,4 @@
+import type { LoyihaCardDto } from '@yh/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { seedKatalog } from '../src/katalog/seed';
 import { DEMO_LOYIHALAR, SEED_LOYIHALAR } from '../src/katalog/seed-data';
@@ -48,21 +49,21 @@ describe('Starting Katalog (seed)', () => {
     ]);
   });
 
-  it('DEMO seed: every Loyiha on sale has priced Planirovkalar with drawings, Topshirilganlar make the portfolio', async () => {
+  it('DEMO seed: every Loyiha on sale has priced Planirovkalar with drawings, Topshirilganlar listed after them', async () => {
     await seedKatalog(t.db, DEMO_LOYIHALAR);
 
-    const { loyihalar } = (await get('/api/katalog/loyihalar')).json();
-    const { bizHaqimizda } = (await get('/api/kontent')).json();
+    const all = (await get('/api/katalog/loyihalar')).json().loyihalar as LoyihaCardDto[];
+    const loyihalar = all.filter((l) => l.holat === 'sotuvda');
 
     expect(loyihalar).toHaveLength(7);
+    expect(all.slice(7).map((l) => l.nomi)).toEqual(['Kamalak', 'Nur', 'Qizilqum', 'Tarobiy']);
     for (const l of loyihalar) {
       expect(l.boshlangichNarx, l.slug).toBeGreaterThan(0);
       expect(l.boshXonadonlar, l.slug).toBeGreaterThan(0);
     }
-    const { loyiha } = (await get(`/api/katalog/loyihalar/${loyihalar[0].id}`)).json();
+    const { loyiha } = (await get(`/api/katalog/loyihalar/${loyihalar[0]!.id}`)).json();
     const planirovka = loyiha.bloklar[0].guruhlar[0].planirovkalar[0];
     expect(planirovka.chizma).toMatch(/^\/media\/chizma\/.+\.svg$/);
-    expect(bizHaqimizda.portfolio.map((p: { nomi: string }) => p.nomi)).toEqual(['Kamalak', 'Nur', 'Qizilqum', 'Tarobiy']);
   });
 
   it('DEMO seed: Bloklar are real-looking shaxmatkas — every floor filled, own prices, mixed holat, one Blok of about 200', async () => {

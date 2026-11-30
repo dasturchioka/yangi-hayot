@@ -17,16 +17,20 @@ describe('Katalog in the Mini App', () => {
   const get = (url: string) =>
     t.app.inject({ method: 'GET', url, headers: tmaAuth(signInitData(aziz, { authDate: t.clock.now() })) });
 
-  it('lists only Sotuvdagi Loyihalar of the chosen city', async () => {
+  it('lists the Loyihalar of the chosen city: Sotuvda first, then Topshirilgan with their holat', async () => {
+    await seedLoyiha(t.db, { nomi: 'Bahor', shahar: 'toshkent', holat: 'topshirilgan' });
     await seedLoyiha(t.db, { nomi: 'Jozibali Maskan', shahar: 'toshkent' });
     await seedLoyiha(t.db, { nomi: 'Sayhun', shahar: 'toshkent' });
     await seedLoyiha(t.db, { nomi: 'Qizilqum', shahar: 'navoiy' });
-    await seedLoyiha(t.db, { nomi: 'Bahor', shahar: 'toshkent', holat: 'topshirilgan' });
 
     const res = await get('/api/katalog/loyihalar?shahar=toshkent');
 
     expect(res.statusCode).toBe(200);
-    expect(res.json().loyihalar.map((l: { nomi: string }) => l.nomi)).toEqual(['Jozibali Maskan', 'Sayhun']);
+    expect(res.json().loyihalar.map((l: { nomi: string; holat: string }) => [l.nomi, l.holat])).toEqual([
+      ['Jozibali Maskan', 'sotuvda'],
+      ['Sayhun', 'sotuvda'],
+      ['Bahor', 'topshirilgan'],
+    ]);
   });
 
   it("derives Planirovka holati from the counts: bo'sh → Sotuvda, only bron → Band, else Sotilgan", async () => {
@@ -158,12 +162,12 @@ describe('Katalog in the Mini App', () => {
     expect(loyiha.bloklar).toEqual([]);
   });
 
-  it('hides Topshirilgan Loyihalar and their Planirovkalar entirely', async () => {
+  it('opens a Topshirilgan Loyiha and its Planirovkalar like any other', async () => {
     const l = await seedLoyiha(t.db, { holat: 'topshirilgan', bloklar: [blok('A', [{ bosh: 2 }])] });
 
-    expect((await get('/api/katalog/loyihalar')).json().loyihalar).toEqual([]);
-    expect((await get(`/api/katalog/loyihalar/${l.id}`)).statusCode).toBe(404);
-    expect((await get(`/api/katalog/planirovkalar/${l.bloklar[0]!.planirovkalar[0]!.id}`)).statusCode).toBe(404);
+    expect((await get('/api/katalog/loyihalar')).json().loyihalar).toHaveLength(1);
+    expect((await get(`/api/katalog/loyihalar/${l.id}`)).json().loyiha.holat).toBe('topshirilgan');
+    expect((await get(`/api/katalog/planirovkalar/${l.bloklar[0]!.planirovkalar[0]!.id}`)).statusCode).toBe(200);
   });
 
   it('gives a video only for Telegram-channel and YouTube links', async () => {

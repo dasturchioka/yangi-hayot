@@ -1,6 +1,10 @@
-import { useT, type MessageKey } from '../i18n';
+import { api } from '../api';
+import { useLang, useT, type MessageKey } from '../i18n';
+import { PhoneIcon } from '../icons';
 import { href } from '../router';
 import { showAlert } from '../telegram';
+import { useLoad } from '../useLoad';
+import { telHref } from './screens';
 
 /**
  * Bottom buttons of «Qanday sotib olish» (TZ 5-b.). «Ariza qoldirish» is the
@@ -60,6 +64,28 @@ export function VideoYozilishLink({
   return (
     <a className="yz-link yz-video-link" href={href({ name: 'yozilish', loyihaId, planirovkaId, xonadonId })}>
       {t('yozilish.video')}
+    </a>
+  );
+}
+
+/**
+ * Square phone button next to «Ko'rishga yozilish»: opens the phone's dialer
+ * with the sales number from «Kontaktlar». Until the number is known (or if
+ * none is set) it opens the «Ariza qoldirish» form instead.
+ */
+export function QongiroqButton({ planirovkaId, xonadonId }: { planirovkaId?: number; xonadonId?: number }) {
+  const t = useT();
+  const lang = useLang();
+  const kontent = useLoad(`kontent:${lang}`, () => api.kontent(lang));
+  const telefon = kontent.kind === 'ready' ? kontent.data.kontaktlar.telefon : null;
+  return (
+    <a
+      className="button-secondary button-square"
+      href={telefon ? telHref(telefon) : href({ name: 'ariza', planirovkaId, xonadonId })}
+      aria-label={t('planirovka.qongiroq')}
+      title={t('planirovka.qongiroq')}
+    >
+      <PhoneIcon />
     </a>
   );
 }

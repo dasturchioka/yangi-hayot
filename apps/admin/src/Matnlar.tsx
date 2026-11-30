@@ -420,10 +420,6 @@ function BizHaqimizdaForm({ initial, onSaved }: { initial: BizHaqimizdaKontent; 
           )}
         </ListEditor>
       </Section>
-      <p className="muted small">
-        Topshirilgan loyihalar portfoliosi «Loyihalar» bo'limidan olinadi: holati «Topshirilgan» bo'lgan Loyihalar shu
-        yerda ko'rinadi, katalogda emas.
-      </p>
     </Form>
   );
 }

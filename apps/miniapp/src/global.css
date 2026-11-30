@@ -333,6 +333,11 @@ a {
   background: var(--yh-status-sold-bg);
   color: var(--yh-status-sold-fg);
 }
+.badge-topshirilgan {
+  align-self: flex-start;
+  background: var(--yh-surface);
+  color: var(--yh-ink-2);
+}
 
 .card {
   display: block;
@@ -467,22 +472,6 @@ button.chip-on-photo {
 .loyiha-card-foot p {
   margin: 0;
 }
-.bosh-box {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 60px;
-  padding: var(--yh-space-8) var(--yh-space-12);
-  border-radius: 12px;
-  background: var(--yh-status-free-bg);
-  color: var(--yh-status-free-fg);
-  font: var(--yh-caption);
-}
-.bosh-box b {
-  font: var(--yh-h3);
-}
-
 /* ---- Home: compact Loyiha card (kit p.4 «Loyiha kartochkasi») ---- */
 .loyiha-rows {
   display: flex;

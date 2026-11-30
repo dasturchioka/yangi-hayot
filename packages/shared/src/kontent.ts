@@ -1,4 +1,4 @@
-import type { Lang, Shahar } from './index';
+import type { Lang } from './index';
 
 /**
  * Content an Administrator edits in the admin-panel without code
@@ -61,16 +61,6 @@ export type AdminKontentResponse = Kontent;
 
 // ---------------------------------------------------------------- Mini App (one language)
 
-/** Topshirilgan Loyiha in the «Biz haqimizda» portfolio (never in the katalog). */
-export interface PortfolioLoyihaDto {
-  id: number;
-  nomi: string;
-  shahar: Shahar;
-  manzil: string;
-  qisqaTavsif: string | null;
-  foto: string | null;
-}
-
 export interface KontentResponse {
   sotibOlish: {
     sarlavha: string;
@@ -84,7 +74,6 @@ export interface KontentResponse {
     matn: string;
     foto: string | null;
     raqamlar: { qiymat: string; nomi: string }[];
-    portfolio: PortfolioLoyihaDto[];
   };
   kontaktlar: {
     telefon: string;

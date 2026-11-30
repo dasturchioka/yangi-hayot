@@ -90,8 +90,10 @@ describe("Ko'chirish: old Mini App catalog (HTML)", () => {
       ['A', 5, 21, 3, 'bron'],
       ['B', 1, 2, 1, 'sotilgan'],
     ]);
-    // Topshirilgan Loyiha is moved but not shown in the katalog.
-    expect((await get('/api/katalog/loyihalar?shahar=navoiy')).loyihalar).toEqual([]);
+    // Topshirilgan Loyiha is moved and listed with its holat.
+    expect((await get('/api/katalog/loyihalar?shahar=navoiy')).loyihalar.map((l: { holat: string }) => l.holat)).toEqual([
+      'topshirilgan',
+    ]);
   });
 
   it('rejects an old Xonadon whose Blok, floor and number repeat another one', async () => {

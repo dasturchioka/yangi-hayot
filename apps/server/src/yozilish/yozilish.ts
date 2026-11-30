@@ -254,7 +254,7 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
     const at = tashkentInstant(input.sana, input.vaqt);
     const loyiha = (
       await db.query<{ nomi: string; manzil: { uz: string } }>(
-        `SELECT nomi, COALESCE(korsatuv_manzili, manzil) AS manzil FROM loyiha WHERE id = $1 AND holat = 'sotuvda'`,
+        `SELECT nomi, COALESCE(korsatuv_manzili, manzil) AS manzil FROM loyiha WHERE id = $1`,
         [input.loyihaId],
       )
     ).rows[0];
