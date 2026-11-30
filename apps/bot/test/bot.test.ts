@@ -167,6 +167,16 @@ describe('server actions → Bot API calls', () => {
     });
   });
 
+  it("sets the chat's menu button to open the Mini App", async () => {
+    reply = [{ type: 'menuButton', chatId: '700000001', text: 'Menyu' }];
+    await bot.handleUpdate(message({ text: 'hi' }));
+
+    expect(calls[0]).toEqual({
+      method: 'setChatMenuButton',
+      payload: { chat_id: 700000001, menu_button: { type: 'web_app', text: 'Menyu', web_app: { url: MINIAPP_URL } } },
+    });
+  });
+
   it('apologises in the Mijoz language when the server is unreachable', async () => {
     bot = createBot({
       token: '123:TEST',

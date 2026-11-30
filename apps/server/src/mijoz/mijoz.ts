@@ -1,4 +1,4 @@
-import type { Lang } from '@yh/shared';
+import type { Lang, YashashShahri } from '@yh/shared';
 import type pg from 'pg';
 import type { TelegramUser } from '../auth/init-data';
 import { DIRECT_MANBA } from './manba';
@@ -28,6 +28,8 @@ export interface MijozRecord extends Mijoz {
   botStepData: unknown;
   /** The last Rassilka got 403 from Telegram; left out of Rassilkalar until they write to the bot again. */
   botBlocked: boolean;
+  /** Answer to «Qayerda turasiz?»; null until answered. */
+  yashashShahri: YashashShahri | null;
 }
 
 /** Language for a Mijoz seen for the first time: Uzbek Telegram → UZ, otherwise RU. */
@@ -35,7 +37,7 @@ export function langFromTelegram(languageCode: string | undefined): Lang {
   return languageCode?.toLowerCase().startsWith('uz') ? 'uz' : 'ru';
 }
 
-const COLUMNS = `telegram_id, name, lang, username, lang_chosen, first_source, last_source, last_ulashish_id, bot_step, bot_step_data, bot_blocked`;
+const COLUMNS = `telegram_id, name, lang, username, lang_chosen, first_source, last_source, last_ulashish_id, bot_step, bot_step_data, bot_blocked, yashash_shahri`;
 
 interface Row {
   telegram_id: string;
@@ -49,6 +51,7 @@ interface Row {
   bot_step: string | null;
   bot_step_data: unknown;
   bot_blocked: boolean;
+  yashash_shahri: YashashShahri | null;
 }
 
 function toRecord(row: Row): MijozRecord {
@@ -64,6 +67,7 @@ function toRecord(row: Row): MijozRecord {
     botStep: row.bot_step,
     botStepData: row.bot_step_data,
     botBlocked: row.bot_blocked,
+    yashashShahri: row.yashash_shahri,
   };
 }
 
@@ -121,6 +125,11 @@ export async function chooseLang(db: pg.Pool, telegramId: string, lang: Lang, no
     lang,
     now,
   ]);
+}
+
+/** Stores the answer to «Qayerda turasiz?». */
+export async function setYashashShahri(db: pg.Pool, telegramId: string, shahar: YashashShahri, now: Date): Promise<void> {
+  await db.query(`UPDATE mijoz SET yashash_shahri = $2, updated_at = $3 WHERE telegram_id = $1`, [telegramId, shahar, now]);
 }
 
 /** Sets (or, with null, clears) the unfinished bot step. */

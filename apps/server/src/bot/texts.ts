@@ -5,6 +5,11 @@ export const TEXTS = {
   ru: {
     chooseLang: 'Выберите язык / Tilni tanlang',
     langSaved: 'Язык: русский ✅',
+    askShahar: 'Где вы живёте?',
+    shaharToshkent: 'Ташкент',
+    shaharNavoiy: 'Навои',
+    shaharBoshqa: 'Другой город',
+    menuButton: 'Меню',
     restarted: 'Начнём сначала 👇',
     defaultWelcome:
       'Здравствуйте! Это Yangi Hayot — строим жилые комплексы в Ташкенте и Навои.\n' +
@@ -52,6 +57,11 @@ export const TEXTS = {
   uz: {
     chooseLang: 'Tilni tanlang / Выберите язык',
     langSaved: "Til: o'zbekcha ✅",
+    askShahar: 'Qayerda turasiz?',
+    shaharToshkent: 'Toshkent',
+    shaharNavoiy: 'Navoiy',
+    shaharBoshqa: 'Boshqa shahar',
+    menuButton: 'Menyu',
     restarted: 'Boshidan boshlaymiz 👇',
     defaultWelcome:
       'Assalomu alaykum! Bu Yangi Hayot — Toshkent va Navoiyda turar-joy majmualarini quramiz.\n' +

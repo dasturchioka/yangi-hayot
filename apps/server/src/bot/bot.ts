@@ -1,11 +1,21 @@
-import { LANGS, type BotAction, type BotEvent, type BotIncomingMessage, type BotUser, type Lang } from '@yh/shared';
+import {
+  LANGS,
+  YASHASH_SHAHARLARI,
+  type BotAction,
+  type BotEvent,
+  type BotIncomingMessage,
+  type BotUser,
+  type Lang,
+  type YashashShahri,
+} from '@yh/shared';
 import type pg from 'pg';
 import { toTashkent, type Clock } from '../clock';
 import { kunlikHisobot, kunlikMatn } from '../hisobot/hisobot';
 import { botKirdi } from '../hodisa/hodisa';
 import { DOJIM_STOP_CALLBACK, toxtatDojim } from '../dojim/dojim';
 import { manbaFromStartParam } from '../mijoz/manba';
-import { chooseLang, ensureMijoz, markBotUnblocked, setBotStep, type MijozRecord } from '../mijoz/mijoz';
+import { chooseLang, ensureMijoz, markBotUnblocked, setBotStep, setYashashShahri, type MijozRecord } from '../mijoz/mijoz';
+import { recordShaharQiziqish } from '../mijoz/shahar-qiziqish';
 import { getSetting, isAdmin, setSetting, type WelcomeContent } from '../settings/settings';
 import { taklifVisit } from '../taklif/taklif';
 import { beginRassilka, continueRassilka, isRassilkaStep, onRassilkaCallback } from './rassilka';
@@ -38,7 +48,9 @@ export async function handleBotEvent(deps: BotDeps, user: BotUser, event: BotEve
   switch (event.type) {
     case 'start':
       await botKirdi(deps.db, mijoz.telegramId, now);
-      return mijoz.langChosen ? welcome(ctx, mijoz.lang) : [askLang(mijoz)];
+      if (!mijoz.langChosen) return [askLang(mijoz)];
+      if (!mijoz.yashashShahri) return [askShahar(mijoz.telegramId, mijoz.lang)];
+      return welcome(ctx, mijoz.lang);
     case 'callback':
       return onCallback(ctx, event.data);
     case 'command':
@@ -108,7 +120,7 @@ async function restart(ctx: Ctx): Promise<BotAction[]> {
   const lang = ctx.mijoz.lang;
   return [
     { type: 'send', chatId: ctx.mijoz.telegramId, text: texts(lang).restarted, keyboard: mainKeyboard(lang) },
-    ...(await welcome(ctx, lang)),
+    ...(ctx.mijoz.yashashShahri ? await welcome(ctx, lang) : [askShahar(ctx.mijoz.telegramId, lang)]),
   ];
 }
 
@@ -120,13 +132,17 @@ async function toManagersGroup(ctx: Ctx, message: BotIncomingMessage): Promise<B
   const who = [m.name, m.username ? `@${m.username}` : null, `ID ${m.telegramId}`].filter(Boolean).join(' · ');
   const header =
     `💬 Mijoz xabari: ${who}\n` +
-    `Til: ${m.lang.toUpperCase()} · Manba: ${m.firstManba}` +
+    `Til: ${m.lang.toUpperCase()}` +
+    (m.yashashShahri ? ` · Yashaydi: ${YASHASH_NOMI[m.yashashShahri]}` : '') +
+    ` · Manba: ${m.firstManba}` +
     (m.lastManba !== m.firstManba ? ` → ${m.lastManba}` : '');
   return [
     { type: 'send', chatId: groupId, text: header },
     { type: 'copy', chatId: groupId, fromChatId: m.telegramId, messageId: message.messageId },
   ];
 }
+
+const YASHASH_NOMI: Record<YashashShahri, string> = { toshkent: 'Toshkent', navoiy: 'Navoiy', boshqa: 'boshqa shahar' };
 
 const WELCOME_STEP_RU = 'welcome_ru';
 const WELCOME_STEP_UZ = 'welcome_uz';
@@ -176,10 +192,19 @@ async function onCallback(ctx: Ctx, data: string): Promise<BotAction[]> {
   const lang = /^lang:(\w+)$/.exec(data)?.[1] as Lang | undefined;
   if (lang && LANGS.includes(lang)) {
     await chooseLang(ctx.deps.db, ctx.mijoz.telegramId, lang, ctx.now);
+    const t = texts(lang);
     return [
-      { type: 'send', chatId: ctx.mijoz.telegramId, text: texts(lang).langSaved, keyboard: mainKeyboard(lang) },
-      ...(await welcome(ctx, lang)),
+      { type: 'send', chatId: ctx.mijoz.telegramId, text: t.langSaved, keyboard: mainKeyboard(lang) },
+      { type: 'menuButton', chatId: ctx.mijoz.telegramId, text: t.menuButton },
+      // After the language: «Qayerda turasiz?» (once), then the welcome.
+      ...(ctx.mijoz.yashashShahri ? await welcome(ctx, lang) : [askShahar(ctx.mijoz.telegramId, lang)]),
     ];
+  }
+  const shahar = /^shahar:(\w+)$/.exec(data)?.[1] as YashashShahri | undefined;
+  if (shahar && YASHASH_SHAHARLARI.includes(shahar)) {
+    await setYashashShahri(ctx.deps.db, ctx.mijoz.telegramId, shahar, ctx.now);
+    if (shahar !== 'boshqa') await recordShaharQiziqish(ctx.deps.db, ctx.mijoz.telegramId, shahar, 'yashash', ctx.now);
+    return welcome(ctx, ctx.mijoz.lang);
   }
   return [];
 }
@@ -194,6 +219,23 @@ function askLang(mijoz: MijozRecord): BotAction {
         { text: '🇷🇺 Русский', callbackData: 'lang:ru' },
         { text: "🇺🇿 O'zbekcha", callbackData: 'lang:uz' },
       ],
+    ],
+  };
+}
+
+/** «Qayerda turasiz?» with one button per answer. */
+function askShahar(chatId: string, lang: Lang): BotAction {
+  const t = texts(lang);
+  return {
+    type: 'send',
+    chatId,
+    text: t.askShahar,
+    buttons: [
+      [
+        { text: t.shaharToshkent, callbackData: 'shahar:toshkent' },
+        { text: t.shaharNavoiy, callbackData: 'shahar:navoiy' },
+      ],
+      [{ text: t.shaharBoshqa, callbackData: 'shahar:boshqa' }],
     ],
   };
 }

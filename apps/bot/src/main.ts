@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createBot } from './bot';
+import { createBot, setDefaultMenuButton } from './bot';
 import { httpServerClient } from './server-client';
 
 const env = z
@@ -20,6 +20,8 @@ const bot = createBot({
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void bot.stop());
 }
+
+await setDefaultMenuButton(bot.api, env.MINIAPP_URL);
 
 // Long polling. Updates are handled one by one; switch to a webhook or
 // @grammyjs/runner if the load requires it.

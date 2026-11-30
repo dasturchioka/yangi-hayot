@@ -34,7 +34,7 @@ export async function miniAppRoutes(app: FastifyInstance, deps: AppDeps & { ulas
     });
     await deps.skoring.kirish(m.telegramId); // a Mini App launch on a new day is a re-entry (UF-4)
     return {
-      mijoz: { telegramId: m.telegramId, name: m.name, lang: m.lang },
+      mijoz: { telegramId: m.telegramId, name: m.name, lang: m.lang, ...(m.yashashShahri ? { yashashShahri: m.yashashShahri } : {}) },
       manba: { first: m.firstManba, last: m.lastManba },
       start: visit.start,
     };

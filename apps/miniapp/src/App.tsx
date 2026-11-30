@@ -4,7 +4,7 @@ import { api } from './api';
 import { I18nProvider, useT } from './i18n';
 import { ArizaScreen } from './ariza/ArizaScreen';
 import { KalkulyatorScreen } from './kalkulyator/KalkulyatorScreen';
-import { LoyihaScreen, LoyihalarScreen, PlanirovkalarScreen, PlanirovkaScreen } from './katalog/screens';
+import { LoyihaScreen, LoyihalarScreen, PlanirovkalarScreen, PlanirovkaScreen, setYashashShahri } from './katalog/screens';
 import { BizHaqimizdaScreen, SotibOlishScreen } from './kontent/screens';
 import { navigate, useRoute, type Route } from './router';
 import { SevimlilarScreen, TaqqoslashScreen } from './sevimlilar/screens';
@@ -34,6 +34,7 @@ export function App() {
     api.me().then(
       ({ mijoz, start }) => {
         setMijoz(mijoz);
+        if (mijoz.yashashShahri && mijoz.yashashShahri !== 'boshqa') setYashashShahri(mijoz.yashashShahri);
         openStartScreen(start); // the server's reading wins if the first one missed
       },
       () => {},

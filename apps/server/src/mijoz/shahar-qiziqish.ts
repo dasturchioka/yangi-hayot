@@ -6,10 +6,11 @@ import type pg from 'pg';
  * qiziqish» / «Navoiyga qiziqish»):
  * - `loyiha` — opened that city's Loyihalar (catalog, Mini App);
  * - `kviz`   — picked the city in the «Xonadon tanlash» quiz;
- * - `ariza`  — left an Ariza on one of the city's Loyihalar.
+ * - `ariza`  — left an Ariza on one of the city's Loyihalar;
+ * - `yashash` — answered «Qayerda turasiz?» in the bot with that city.
  * A Mijoz can be interested in both cities.
  */
-export type QiziqishSabab = 'loyiha' | 'kviz' | 'ariza';
+export type QiziqishSabab = 'loyiha' | 'kviz' | 'ariza' | 'yashash';
 
 /**
  * Records that the Mijoz is interested in `shahar`. Idempotent. Called from

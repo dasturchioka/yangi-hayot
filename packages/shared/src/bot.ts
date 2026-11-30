@@ -58,7 +58,9 @@ export type BotAction =
       keyboard?: string[][];
     }
   /** Copy a message (any kind, e.g. voice) from one chat to another. */
-  | { type: 'copy'; chatId: string; fromChatId: string; messageId: number };
+  | { type: 'copy'; chatId: string; fromChatId: string; messageId: number }
+  /** The chat's menu button (left of the input field) opens the Mini App, labelled `text`. */
+  | { type: 'menuButton'; chatId: string; text: string };
 
 export interface BotMedia {
   kind: 'photo' | 'video';

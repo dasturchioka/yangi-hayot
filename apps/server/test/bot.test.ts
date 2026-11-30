@@ -51,9 +51,18 @@ describe('/start', () => {
     ]);
   });
 
-  it('greets in the chosen language with the menu and booking buttons', async () => {
+  it('after the language asks «Qayerda turasiz?» and sets the menu button; then greets', async () => {
     await botEvent(t, aziz, { type: 'start' });
-    const actions = sends(await botEvent(t, aziz, { type: 'callback', data: 'lang:uz' }));
+    const afterLang = await botEvent(t, aziz, { type: 'callback', data: 'lang:uz' });
+
+    expect(afterLang.find((a) => a.type === 'menuButton')).toEqual({ type: 'menuButton', chatId: '700000001', text: 'Menyu' });
+    const ask = sends(afterLang).at(-1)!;
+    expect(ask.text).toBe('Qayerda turasiz?');
+    expect(labels(ask.buttons)).toEqual(['Toshkent', 'Navoiy', 'Boshqa shahar']);
+    // the bottom keyboard is installed with the language
+    expect(sends(afterLang).find((a) => a.keyboard)?.keyboard).toEqual([['📱 Menyuni ochish', '📝 Ariza qoldirish']]);
+
+    const actions = sends(await botEvent(t, aziz, { type: 'callback', data: 'shahar:navoiy' }));
 
     const welcome = actions.at(-1)!;
     expect(welcome.text).toContain('Yangi Hayot');
@@ -61,13 +70,27 @@ describe('/start', () => {
       [{ text: '📱 Menyuni ochish', startapp: '' }],
       [{ text: "📅 Ko'rishga yozilish", startapp: 'booking' }],
     ]);
-    // the bottom keyboard is installed in the same reply
-    expect(actions.find((a) => a.keyboard)?.keyboard).toEqual([['📱 Menyuni ochish', '📝 Ariza qoldirish']]);
+    expect((await me(aziz)).mijoz.yashashShahri).toBe('navoiy');
+    const { rows } = await t.db.query('SELECT shahar, sabab FROM mijoz_shahar_qiziqish WHERE telegram_id = $1', [aziz.id]);
+    expect(rows).toEqual([{ shahar: 'navoiy', sabab: 'yashash' }]);
+  });
+
+  it('asks «Qayerda turasiz?» on /start until it is answered; «Boshqa shahar» is an answer too', async () => {
+    await botEvent(t, aziz, { type: 'start' });
+    await botEvent(t, aziz, { type: 'callback', data: 'lang:ru' });
+
+    const [again] = sends(await botEvent(t, aziz, { type: 'start' }));
+    expect(again!.text).toBe('Где вы живёте?');
+
+    await botEvent(t, aziz, { type: 'callback', data: 'shahar:boshqa' });
+    const [welcome] = sends(await botEvent(t, aziz, { type: 'start' }));
+    expect(labels(welcome!.buttons)).toEqual(['📱 Открыть меню', '📅 Записаться на просмотр']);
   });
 
   it('greets a returning Mijoz in the saved language without asking again', async () => {
     await botEvent(t, aziz, { type: 'start' });
     await botEvent(t, aziz, { type: 'callback', data: 'lang:ru' });
+    await botEvent(t, aziz, { type: 'callback', data: 'shahar:toshkent' });
 
     const actions = sends(await botEvent(t, aziz, { type: 'start' }));
 
@@ -170,7 +193,8 @@ const olga = { id: 700000002, first_name: 'Ольга', language_code: 'ru' };
 /** A new Mijoz's /start + language choice; returns the welcome message they get. */
 async function welcomeSeenBy(user: BotUser, lang: 'ru' | 'uz') {
   await botEvent(t, user, { type: 'start' });
-  return sends(await botEvent(t, user, { type: 'callback', data: `lang:${lang}` })).at(-1)!;
+  await botEvent(t, user, { type: 'callback', data: `lang:${lang}` });
+  return sends(await botEvent(t, user, { type: 'callback', data: 'shahar:toshkent' })).at(-1)!;
 }
 
 describe('/welcome (administrators change the welcome without code)', () => {
@@ -241,6 +265,7 @@ describe('/restart and the permanent restart button', () => {
   it('clears an unfinished step and shows the welcome and menu', async () => {
     await botEvent(t, admin, { type: 'start' });
     await botEvent(t, admin, { type: 'callback', data: 'lang:ru' });
+    await botEvent(t, admin, { type: 'callback', data: 'shahar:toshkent' });
     await botEvent(t, admin, { type: 'command', name: 'welcome' });
 
     const actions = sends(await botEvent(t, admin, { type: 'command', name: 'restart' }));
@@ -254,6 +279,7 @@ describe('/restart and the permanent restart button', () => {
   it('keeps the language and Manba', async () => {
     await botEvent(t, aziz, { type: 'start', payload: 'src_ig' });
     await botEvent(t, aziz, { type: 'callback', data: 'lang:uz' });
+    await botEvent(t, aziz, { type: 'callback', data: 'shahar:toshkent' });
     await botEvent(t, aziz, { type: 'start', payload: 'src_fb' });
 
     const actions = sends(await botEvent(t, aziz, { type: 'command', name: 'restart' }));
@@ -267,6 +293,7 @@ describe('/restart and the permanent restart button', () => {
     async (label) => {
       await botEvent(t, admin, { type: 'start' });
       await botEvent(t, admin, { type: 'callback', data: 'lang:ru' });
+      await botEvent(t, admin, { type: 'callback', data: 'shahar:toshkent' });
       await botEvent(t, admin, { type: 'command', name: 'welcome' });
 
       const actions = sends(await botEvent(t, admin, text(label)));

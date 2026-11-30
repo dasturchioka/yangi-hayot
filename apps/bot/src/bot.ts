@@ -84,6 +84,10 @@ async function executeAction(api: Api, action: BotAction, miniAppUrl: string): P
     await api.copyMessage(action.chatId, action.fromChatId, action.messageId);
     return;
   }
+  if (action.type === 'menuButton') {
+    await api.setChatMenuButton({ chat_id: Number(action.chatId), menu_button: miniAppMenuButton(action.text, miniAppUrl) });
+    return;
+  }
   const reply_markup = action.buttons
     ? { inline_keyboard: action.buttons.map((row) => row.map((b) => inlineButton(b, miniAppUrl))) }
     : action.keyboard
@@ -101,6 +105,23 @@ async function executeAction(api: Api, action: BotAction, miniAppUrl: string): P
     await api.sendVideo(action.chatId, action.media.fileId, { caption: action.text, ...extra });
   } else {
     await api.sendMessage(action.chatId, action.text, extra);
+  }
+}
+
+/** The menu button (left of the message field) that opens the Mini App home. */
+export function miniAppMenuButton(text: string, miniAppUrl: string) {
+  return { type: 'web_app' as const, text, web_app: { url: miniAppUrl } };
+}
+
+/**
+ * Default menu button for every chat (the bot's own one per chat, set after the
+ * language choice, wins). Called once at start; a failure only logs.
+ */
+export async function setDefaultMenuButton(api: Api, miniAppUrl: string): Promise<void> {
+  try {
+    await api.setChatMenuButton({ menu_button: miniAppMenuButton('Menyu', miniAppUrl) });
+  } catch (err) {
+    console.error('setChatMenuButton failed', err);
   }
 }
 

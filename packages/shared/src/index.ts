@@ -23,7 +23,13 @@ export interface MijozDto {
   telegramId: string;
   name: string;
   lang: Lang;
+  /** Answer to the bot's «Qayerda turasiz?»; absent until answered. The Mini App opens this city first. */
+  yashashShahri?: YashashShahri;
 }
+
+/** «Qayerda turasiz?» (bot, after the language): one of the two cities or somewhere else. */
+export const YASHASH_SHAHARLARI = ['toshkent', 'navoiy', 'boshqa'] as const;
+export type YashashShahri = (typeof YASHASH_SHAHARLARI)[number];
 
 /** Where the Mijoz came from: `src_<nomi>` tag name or «Telegram (to'g'ridan-to'g'ri)». */
 export interface ManbaDto {

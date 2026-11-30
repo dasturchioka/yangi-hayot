@@ -27,14 +27,36 @@ import { ArizaButton, Chizma, HolatBadge, Loaded, PlanirovkaRow, VideoButton } f
 
 /** The city the Mijoz last picked: the home list and the Loyihalar tab follow each other. */
 let tanlanganShahar: Shahar = 'toshkent';
+let qolda = false;
+const kuzatuvchilar = new Set<(s: Shahar) => void>();
+
+function setTanlanganShahar(s: Shahar) {
+  tanlanganShahar = s;
+  for (const f of kuzatuvchilar) f(s);
+}
+
+/**
+ * The city the Mijoz lives in (bot: «Qayerda turasiz?») opens first, unless
+ * they already switched the city by hand in this launch.
+ */
+export function setYashashShahri(s: Shahar) {
+  if (!qolda) setTanlanganShahar(s);
+}
 
 export function useShahar(): [Shahar, (s: Shahar) => void] {
   const [shahar, setShahar] = useState<Shahar>(tanlanganShahar);
+  useEffect(() => {
+    kuzatuvchilar.add(setShahar);
+    setShahar(tanlanganShahar);
+    return () => {
+      kuzatuvchilar.delete(setShahar);
+    };
+  }, []);
   return [
     shahar,
     (s) => {
-      tanlanganShahar = s;
-      setShahar(s);
+      qolda = true;
+      setTanlanganShahar(s);
     },
   ];
 }

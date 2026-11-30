@@ -17,6 +17,7 @@ import { m0017_t23_xonadon_korildi } from './0017_t23_xonadon_korildi';
 import { m0018_t25_xonadon_darajasi } from './0018_t25_xonadon_darajasi';
 import { m0019_rasm } from './0019_rasm';
 import { m0020_tolov_tuzatishlar } from './0020_tolov_tuzatishlar';
+import { m0021_yashash_shahri } from './0021_yashash_shahri';
 
 export interface Migration {
   /** Unique, sortable: `NNNN_short_name`. */
@@ -45,4 +46,5 @@ export const migrations: Migration[] = [
   m0018_t25_xonadon_darajasi,
   m0019_rasm,
   m0020_tolov_tuzatishlar,
+  m0021_yashash_shahri,
 ];
