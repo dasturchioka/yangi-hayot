@@ -58,9 +58,13 @@ export type Shahar = (typeof SHAHARLAR)[number];
 /** Derived from its Xonadonlar' counts, never stored: bo'sh > 0 → sotuvda; else bron > 0 → band; else sotilgan. */
 export type PlanirovkaHolati = 'sotuvda' | 'band' | 'sotilgan';
 
-/** Where a video opens: a Telegram channel post or YouTube. Other links are not shown. */
+/**
+ * A video: a Telegram channel post (opens in Telegram), YouTube (played inside
+ * the Mini App) or a file uploaded in the admin-panel (`/api/video/<id>`,
+ * played inside the Mini App). Other links are not shown.
+ */
 export interface VideoDto {
-  kind: 'telegram' | 'youtube';
+  kind: 'telegram' | 'youtube' | 'fayl';
   url: string;
 }
 

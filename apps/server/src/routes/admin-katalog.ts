@@ -26,12 +26,12 @@ import type { AppDeps } from '../app';
 import { parseVideo, type Katalog } from '../katalog/katalog';
 
 const Lokal = z.object({ ru: z.string().trim().min(1).max(2000), uz: z.string().trim().min(1).max(2000) });
-/** Telegram-channel or YouTube link (the only ones the Mini App can open), or null. */
+/** Telegram-channel or YouTube link, or an uploaded file (/api/video/…) — what the Mini App can play — or null. */
 const Video = z
   .string()
   .trim()
   .max(500)
-  .refine((u) => parseVideo(u) !== null, 'video must be an https t.me or YouTube link')
+  .refine((u) => parseVideo(u) !== null, 'video must be an https t.me or YouTube link or an uploaded file')
   .nullable();
 /** Absolute https URL or a path served by the Mini App (/media/...). */
 const MediaUrl = z

@@ -16,7 +16,7 @@ import { href, type Route } from '../router';
 import { SevimliButton, UlashishButton } from '../sevimlilar/screens';
 import { useLoad } from '../useLoad';
 import { formatMaydon } from './format';
-import { Chizma, HolatBadge, Loaded, VideoButton } from './parts';
+import { Chizma, HolatBadge, Loaded, VideoButton, videoIchida } from './parts';
 import { mln, OylikCard } from './screens';
 import './xonadon.css';
 
@@ -92,7 +92,7 @@ function Xonadon({ x, p }: { x: XonadonDto; p: PlanirovkaDto }) {
 
   return (
     <>
-      <Chizma src={p.chizma}>
+      <Chizma src={p.chizma} video={p.video}>
         <div className="chizma-actions">
           <UlashishButton p={p} x={x} />
           <SevimliButton kalit={taqqoslashKaliti('xonadon', x.id)} />
@@ -143,7 +143,7 @@ function Xonadon({ x, p }: { x: XonadonDto; p: PlanirovkaDto }) {
 
       {p.video && (
         <>
-          <VideoButton video={p.video} />
+          {!videoIchida(p.video) && <VideoButton video={p.video} />}
           {!sold && <VideoYozilishLink loyihaId={x.loyihaId} planirovkaId={p.id} xonadonId={x.id} />}
         </>
       )}

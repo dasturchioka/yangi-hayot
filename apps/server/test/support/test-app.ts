@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { inject } from 'vitest';
@@ -53,6 +56,7 @@ export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp>
   const clock = new FakeClock(opts.now ?? DEFAULT_NOW);
   const crm = new RecordingCrm();
   const messenger = new RecordingMessenger();
+  const mediaDir = await mkdtemp(join(tmpdir(), 'yh-media-'));
   const build = async () => {
     const app = buildApp({
       config: {
@@ -60,6 +64,7 @@ export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp>
         botApiSecret: TEST_BOT_API_SECRET,
         aiApiKey: TEST_AI_API_KEY,
         miniAppLink: TEST_MINIAPP_LINK,
+        mediaDir,
       },
       db,
       clock,
@@ -87,6 +92,7 @@ export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp>
     async close() {
       await t.app.close();
       await db.end();
+      await rm(mediaDir, { recursive: true, force: true });
     },
   };
   return t;

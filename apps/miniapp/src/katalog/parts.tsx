@@ -118,7 +118,49 @@ export function HolatBadge({ holat }: { holat: PlanirovkaHolati }) {
   return <span className={`badge badge-${holat}`}>{t(HOLAT_KEY[holat])}</span>;
 }
 
-/** Hidden when there is no video link (server gives only Telegram / YouTube ones). */
+/** The YouTube embed URL for a watch / youtu.be / shorts / live link; null if it is not one. */
+export function youtubeEmbed(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^(www|m)\./, '');
+  const id =
+    host === 'youtu.be'
+      ? u.pathname.slice(1)
+      : host === 'youtube.com'
+        ? (u.searchParams.get('v') ?? /^\/(?:shorts|embed|live)\/([^/?]+)/.exec(u.pathname)?.[1] ?? null)
+        : null;
+  if (!id || !/^[\w-]{6,20}$/.test(id)) return null;
+  return `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`;
+}
+
+/** YouTube and uploaded files play inside the Mini App; a Telegram post only opens outside. */
+export const videoIchida = (video: VideoDto | null): video is VideoDto =>
+  !!video && (video.kind === 'fayl' || (video.kind === 'youtube' && youtubeEmbed(video.url) !== null));
+
+/** Inline player for a YouTube link or an uploaded file; nothing for other videos. */
+export function VideoPlayer({ video }: { video: VideoDto | null }) {
+  const t = useT();
+  if (!videoIchida(video)) return null;
+  if (video.kind === 'fayl') {
+    return <video className="video-player" src={video.url} controls playsInline preload="metadata" />;
+  }
+  return (
+    <iframe
+      className="video-player"
+      src={youtubeEmbed(video.url)!}
+      title={t('video.watch')}
+      allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+      allowFullScreen
+      loading="lazy"
+    />
+  );
+}
+
+/** Hidden when there is no video link (server gives only Telegram / YouTube / uploaded ones). */
 export function VideoButton({ video }: { video: VideoDto | null }) {
   const t = useT();
   if (!video) return null;
@@ -218,11 +260,26 @@ export function PlanirovkaRow({
   );
 }
 
-/** Chizma that opens full screen on tap; tap again to zoom in, scroll to move around. */
-export function Chizma({ src, children }: { src: string | null; children?: ReactNode }) {
+/**
+ * Chizma that opens full screen on tap; tap again to zoom in, scroll to move around.
+ * With a video that plays inside the Mini App (YouTube or an uploaded file) a
+ * «Chizma | Video» switch appears; without a chizma the video takes its place.
+ */
+export function Chizma({ src, video = null, children }: { src: string | null; video?: VideoDto | null; children?: ReactNode }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const ichida = videoIchida(video);
+  const [korinish, setKorinish] = useState<'chizma' | 'video'>(src ? 'chizma' : 'video');
+  if (ichida && (!src || korinish === 'video')) {
+    return (
+      <div className="chizma chizma-video">
+        <VideoPlayer video={video} />
+        {src && <KorinishSwitch value="video" onChange={setKorinish} />}
+        {children}
+      </div>
+    );
+  }
   if (!src) {
     return (
       <div className="chizma chizma-empty">
@@ -237,6 +294,7 @@ export function Chizma({ src, children }: { src: string | null; children?: React
         <button className="chizma-open" onClick={() => setOpen(true)} aria-label={t('planirovka.chizmaHint')}>
           <img src={src} alt="" />
         </button>
+        {ichida && <KorinishSwitch value="chizma" onChange={setKorinish} />}
         {children}
       </div>
       {open && (
@@ -261,5 +319,18 @@ export function Chizma({ src, children }: { src: string | null; children?: React
         </div>
       )}
     </>
+  );
+}
+
+function KorinishSwitch({ value, onChange }: { value: 'chizma' | 'video'; onChange: (v: 'chizma' | 'video') => void }) {
+  const t = useT();
+  return (
+    <div className="segmented segmented-sm chizma-korinish" role="radiogroup">
+      {(['chizma', 'video'] as const).map((v) => (
+        <button key={v} role="radio" aria-checked={v === value} className={v === value ? 'active' : undefined} onClick={() => onChange(v)}>
+          {t(v === 'chizma' ? 'planirovka.korinish.chizma' : 'planirovka.korinish.video')}
+        </button>
+      ))}
+    </div>
   );
 }

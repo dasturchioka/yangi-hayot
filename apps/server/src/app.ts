@@ -21,6 +21,7 @@ import { adminHisobotRoutes } from './routes/admin-hisobot';
 import { adminKvizRoutes } from './routes/admin-kviz';
 import { adminRassilkaRoutes } from './routes/admin-rassilka';
 import { adminRasmRoutes, rasmRoutes } from './routes/rasm';
+import { adminVideoRoutes, videoRoutes } from './routes/video';
 import { adminTaklifRoutes } from './routes/admin-taklif';
 import { arizaRoutes } from './routes/ariza';
 import { botInternalRoutes } from './routes/bot-internal';
@@ -48,8 +49,16 @@ export interface AppDeps {
    * miniAppLink: direct Mini App link (`https://t.me/<bot>/<app>`) «Ulashish» links are built on;
    *   unset → POST /api/ulashish and GET /api/taklif answer 503 (the taklif bot link is derived from it).
    * crmBaseUrl: amoCRM account URL (AMO_BASE_URL), for Bitim links in the admin-panel; unset → no links.
+   * mediaDir: directory for uploaded video files (MEDIA_DIR); unset → video upload answers 503.
    */
-  config: { botToken: string; botApiSecret: string; aiApiKey?: string; miniAppLink?: string; crmBaseUrl?: string };
+  config: {
+    botToken: string;
+    botApiSecret: string;
+    aiApiKey?: string;
+    miniAppLink?: string;
+    crmBaseUrl?: string;
+    mediaDir?: string;
+  };
   db: pg.Pool;
   clock: Clock;
   crm: Crm;
@@ -103,11 +112,13 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
 
   app.get('/health', async () => ({ ok: true }));
   app.register((scope) => rasmRoutes(scope, deps), { prefix: '/api' });
+  app.register((scope) => videoRoutes(scope, { mediaDir: deps.config.mediaDir }), { prefix: '/api' });
   app.register(
     async (scope) => {
       requireAdmin(scope, deps);
       scope.addHook('preHandler', onlyRol('administrator'));
       await adminRasmRoutes(scope, deps);
+      await adminVideoRoutes(scope, { mediaDir: deps.config.mediaDir });
     },
     { prefix: '/admin/api' },
   );

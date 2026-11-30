@@ -13,6 +13,7 @@ import { adminApi, errorText } from './api';
 import { parseNumber, PLANIROVKA_HOLATI_LABEL, soum } from './format';
 import { Select } from '@yh/ui/select';
 import { RasmlarYuklash, RasmYuklash } from './RasmYuklash';
+import { VideoYuklash } from './VideoYuklash';
 import { SaveBar, useDirty, type SaveState } from './controls';
 import { Icon } from './icons';
 import { Modal, ModalForm } from './Modal';
@@ -254,11 +255,8 @@ function LoyihaForm({ loyiha, onSaved }: { loyiha?: AdminLoyihaDto; onSaved: (l:
       <LokalField label="Manzil" value={manzil} onChange={setManzil} required />
       <LokalField label="Qisqa tavsif" value={qisqa} onChange={setQisqa} />
       <LokalField label="Tavsif" value={tavsif} onChange={setTavsif} multiline />
+      <VideoYuklash label="Video" value={video || null} onChange={(v) => setVideo(v ?? '')} linkPlaceholder="https://t.me/..." />
       <div className="row">
-        <label className="field grow">
-          <span>Video (t.me yoki YouTube havolasi)</span>
-          <input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://t.me/..." />
-        </label>
         <label className="field">
           <span>Qavatlar soni</span>
           <input inputMode="numeric" value={qavatlar} onChange={(e) => setQavatlar(e.target.value)} />
@@ -484,12 +482,11 @@ function PlanirovkaForm({
       </div>
       <LokalField label="Nomi (ixtiyoriy, masalan «Burchak»)" value={nomi} onChange={setNomi} />
       <RasmYuklash label="Chizma" value={chizma} onChange={setChizma} />
-      <div className="row">
-        <label className="field grow">
-          <span>Video (t.me yoki YouTube)</span>
-          <input value={video} onChange={(e) => setVideo(e.target.value)} />
-        </label>
-      </div>
+      <VideoYuklash
+        label="Video (chizma o‘rnida yoki yonida ko‘rinadi)"
+        value={video || null}
+        onChange={(v) => setVideo(v ?? '')}
+      />
       <p className="muted small">
         Bo'sh / bron / sotilgan soni Xonadonlardan hisoblanadi: ularni «Xonadonlar» bo'limida qo'shing va o'zgartiring.
       </p>

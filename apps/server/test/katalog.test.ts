@@ -170,7 +170,7 @@ describe('Katalog in the Mini App', () => {
     expect((await get(`/api/katalog/planirovkalar/${l.bloklar[0]!.planirovkalar[0]!.id}`)).statusCode).toBe(200);
   });
 
-  it('gives a video only for Telegram-channel and YouTube links', async () => {
+  it('gives a video only for Telegram-channel and YouTube links and uploaded files', async () => {
     const l = await seedLoyiha(t.db, {
       video: 'https://t.me/yangi_hayot_official/120',
       bloklar: [
@@ -178,6 +178,7 @@ describe('Katalog in the Mini App', () => {
           { xonalar: 1, video: 'https://youtu.be/dQw4w9WgXcQ' },
           { xonalar: 2, video: null },
           { xonalar: 3, video: 'https://example.com/tour.mp4' },
+          { xonalar: 4, video: `/api/video/${'a'.repeat(32)}.mp4` },
         ]),
       ],
     });
@@ -187,7 +188,12 @@ describe('Katalog in the Mini App', () => {
     expect(loyiha.video).toEqual({ kind: 'telegram', url: 'https://t.me/yangi_hayot_official/120' });
     expect(
       loyiha.bloklar[0].guruhlar.map((g: { planirovkalar: { video: unknown }[] }) => g.planirovkalar[0]!.video),
-    ).toEqual([{ kind: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' }, null, null]);
+    ).toEqual([
+      { kind: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' },
+      null,
+      null,
+      { kind: 'fayl', url: `/api/video/${'a'.repeat(32)}.mp4` },
+    ]);
   });
 
   it('answers in the language asked for', async () => {

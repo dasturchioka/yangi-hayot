@@ -1746,3 +1746,26 @@ button.chip-on-photo {
   padding: 2px 8px;
   font-size: 12px;
 }
+
+/* Video inside the Mini App (YouTube or an uploaded file): Planirovka hero, Loyiha «Video» tab */
+.video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--yh-radius-leaf);
+  background: #000;
+}
+.chizma-video {
+  background: #000;
+  overflow: hidden;
+}
+.chizma-video .video-player {
+  border-radius: 0;
+}
+.chizma-korinish {
+  position: absolute;
+  top: var(--yh-space-12);
+  left: var(--yh-space-12);
+  z-index: 1;
+}

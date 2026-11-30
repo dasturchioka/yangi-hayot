@@ -63,9 +63,13 @@ export function planirovkaHolati(c: { bosh: number; bron: number }): PlanirovkaH
   return 'sotilgan';
 }
 
-/** Telegram channel and YouTube links open in the Mini App; anything else is not shown. */
+/**
+ * Telegram channel and YouTube links, and files uploaded in the admin-panel
+ * (`/api/video/<id>`), are shown in the Mini App; anything else is not.
+ */
 export function parseVideo(url: string | null): VideoDto | null {
   if (!url) return null;
+  if (/^\/api\/video\/[0-9a-f]{32}\.(mp4|mov|webm)$/.test(url)) return { kind: 'fayl', url };
   let host: string;
   try {
     const u = new URL(url);

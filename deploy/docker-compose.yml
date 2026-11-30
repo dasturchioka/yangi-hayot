@@ -18,7 +18,8 @@ services:
       HOST: 0.0.0.0
       PORT: "3000"
       BACKUP_DIR: /backups
-    volumes: [./backups:/backups]
+      MEDIA_DIR: /media
+    volumes: [./backups:/backups, ./media:/media]
     depends_on: { postgres: { condition: service_healthy } }
   bot:
     build: { context: .., dockerfile: deploy/Dockerfile, target: bot }

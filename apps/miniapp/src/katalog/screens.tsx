@@ -21,7 +21,7 @@ import { openExternal } from '../telegram';
 import { useAutoSlide } from '../useAutoSlide';
 import { useLoad, type Load } from '../useLoad';
 import { formatMaydon, formatNarx, joyNomi } from './format';
-import { ArizaButton, Chizma, HolatBadge, Loaded, PlanirovkaRow, VideoButton } from './parts';
+import { ArizaButton, Chizma, HolatBadge, Loaded, PlanirovkaRow, VideoButton, videoIchida, VideoPlayer } from './parts';
 
 // ---------------------------------------------------------------- city choice, shared by Bosh and Loyihalar
 
@@ -339,8 +339,14 @@ function Loyiha({ l }: { l: LoyihaDto }) {
           {tab === 'haqida' && <p className="body-text">{l.tavsif}</p>}
           {tab === 'video' && (
             <div className="loyiha-video">
-              <p className="caption muted">{t('loyiha.videoHint')}</p>
-              <VideoButton video={l.video} />
+              {videoIchida(l.video) ? (
+                <VideoPlayer video={l.video} />
+              ) : (
+                <>
+                  <p className="caption muted">{t('loyiha.videoHint')}</p>
+                  <VideoButton video={l.video} />
+                </>
+              )}
               <VideoYozilishLink loyihaId={l.id} />
             </div>
           )}
@@ -442,7 +448,7 @@ function Planirovka({ p }: { p: PlanirovkaDto }) {
 
   return (
     <>
-      <Chizma src={p.chizma}>
+      <Chizma src={p.chizma} video={p.video}>
         <div className="chizma-actions">
           <UlashishButton p={p} />
           <SevimliButton kalit={taqqoslashKaliti('planirovka', p.id)} />
@@ -487,7 +493,7 @@ function Planirovka({ p }: { p: PlanirovkaDto }) {
 
       {p.video && (
         <>
-          <VideoButton video={p.video} />
+          {!videoIchida(p.video) && <VideoButton video={p.video} />}
           {!sold && <VideoYozilishLink loyihaId={p.loyihaId} planirovkaId={p.id} />}
         </>
       )}

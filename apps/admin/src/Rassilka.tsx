@@ -4,6 +4,7 @@ import { adminApi, ApiError } from './api';
 import { qachon } from './format';
 import { Icon } from './icons';
 import { RasmYuklash } from './RasmYuklash';
+import { isVideoFayl, VideoYuklash } from './VideoYuklash';
 import { TelegramPreview } from './TelegramPreview';
 import './rassilka.css';
 
@@ -85,8 +86,16 @@ export function RassilkaScreen() {
   }, [refresh]);
 
   // What the form would send now: the preview follows typing, the confirm step shows the saved draft.
-  // An uploaded photo goes out as an absolute URL: Telegram fetches it from this host.
-  const mediaFileId = mediaKind === 'photo' ? (photo ? new URL(photo, window.location.origin).href : '') : mediaRef.trim();
+  // An uploaded photo or video goes out as an absolute URL: Telegram fetches it from this host.
+  const absolute = (path: string) => new URL(path, window.location.origin).href;
+  const mediaFileId =
+    mediaKind === 'photo'
+      ? photo
+        ? absolute(photo)
+        : ''
+      : isVideoFayl(mediaRef)
+        ? absolute(mediaRef)
+        : mediaRef.trim();
   const live: Content = { text };
   if (mediaKind) live.media = { kind: mediaKind, fileId: mediaFileId };
   if (buttonKind === 'url') live.button = { text: buttonText, url: buttonUrl.trim() };
@@ -99,7 +108,7 @@ export function RassilkaScreen() {
     : tooLong
       ? `Matn ${max} belgidan oshmasin`
       : mediaKind && !mediaFileId
-        ? mediaKind === 'photo' ? 'Rasmni yuklang' : 'Video havolasi yoki file_id kiriting'
+        ? mediaKind === 'photo' ? 'Rasmni yuklang' : 'Videoni yuklang yoki havola kiriting'
         : buttonKind && !buttonText.trim()
           ? 'Tugma matnini yozing'
           : buttonKind === 'url' && !/^https:\/\/\S+$/.test(buttonUrl.trim())
@@ -213,10 +222,14 @@ export function RassilkaScreen() {
                 />
               )}
               {mediaKind === 'video' && (
-                <label className="field">
-                  <span>Video: https havola yoki Telegram file_id</span>
-                  <input value={mediaRef} onChange={(e) => setMediaRef(e.target.value)} placeholder="https://…/video.mp4" />
-                </label>
+                <VideoYuklash
+                  label="Video"
+                  telegram
+                  value={mediaRef || null}
+                  onChange={(v) => setMediaRef(v ?? '')}
+                  linkHint="https havola (…/video.mp4) yoki Telegram file_id"
+                  linkPlaceholder="https://…/video.mp4"
+                />
               )}
             </fieldset>
 

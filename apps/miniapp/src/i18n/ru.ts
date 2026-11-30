@@ -40,6 +40,8 @@ export const ru = {
   'planirovka.oylik.muddatli': 'В рассрочку на {n} мес.',
   'planirovka.oylik.ipoteka': 'В ипотеку · {bank}',
   'planirovka.oylik': '{narx} в месяц',
+  'planirovka.korinish.chizma': 'План',
+  'planirovka.korinish.video': 'Видео',
   'planirovka.qongiroq': 'Позвонить',
   'planirovkalar.yordam': 'Консультация менеджера',
   'sevimli.emptyTitle': 'В избранном пока пусто',

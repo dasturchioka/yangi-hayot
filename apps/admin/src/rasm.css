@@ -191,3 +191,14 @@
     transition: none;
   }
 }
+
+/* VideoYuklash: a frame of the uploaded video in the tile; the link field under it. */
+.rasm-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.video-link {
+  margin-top: 8px;
+}

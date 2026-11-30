@@ -41,6 +41,8 @@ const EnvSchema = z.object({
   BACKUP_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   /** Tashkent time of the daily backup. */
   BACKUP_AT: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('03:00'),
+  /** Directory for uploaded video files (admin-panel). Back it up together with the database. */
+  MEDIA_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().default('./media')),
   /** Directory with pg_dump/pg_restore matching the server's major version; unset: from PATH. */
   PG_BIN_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
 });
@@ -58,6 +60,7 @@ export interface Config {
   /** Direct Mini App link «Ulashish» links are built on. Optional: unset disables sharing. */
   miniAppLink?: string;
   backup: { dir?: string; at: string; pgBinDir?: string };
+  mediaDir: string;
 }
 
 /** Reads and validates process env. Fails fast on missing secrets. */
@@ -78,5 +81,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     aiApiKey: e.AI_API_KEY,
     miniAppLink: e.MINIAPP_LINK,
     backup: { dir: e.BACKUP_DIR, at: e.BACKUP_AT, pgBinDir: e.PG_BIN_DIR },
+    mediaDir: e.MEDIA_DIR,
   };
 }

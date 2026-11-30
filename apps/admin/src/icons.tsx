@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Mic,
   Paperclip,
+  Clapperboard,
   ArrowRight,
   ArrowUp,
   BarChart3,
@@ -91,6 +92,7 @@ const ICONS = {
   arrowUpRight: ArrowUpRight,
   mic: Mic,
   paperclip: Paperclip,
+  video: Clapperboard,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

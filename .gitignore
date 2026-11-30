@@ -20,3 +20,5 @@ dist/
 coverage/
 *.log
 *.tsbuildinfo
+deploy/media/
+apps/server/media/
