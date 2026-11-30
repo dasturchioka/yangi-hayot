@@ -14,6 +14,9 @@
 export const KALKULYATOR_SXEMALARI = ['muddatli', 'annuitet', 'differensial'] as const;
 export type KalkulyatorSxemasi = (typeof KALKULYATOR_SXEMALARI)[number];
 
+/** The only ipoteka muddat offered (2026-11-30 tuzatishlar: «faqat 20 yil»). */
+export const IPOTEKA_MUDDATI_YIL = 20;
+
 export interface Bank {
   /** Stable key, stored in a hisob and sent by the Mini App. */
   id: string;
@@ -26,7 +29,10 @@ export interface Bank {
 }
 
 export interface KalkulyatorSozlamalari {
-  /** Muddatli to'lov (bo'lib to'lash) — S5: may be switched off (then only ipoteka). */
+  /**
+   * Muddatli to'lov (bo'lib to'lash). Always off since the 2026-11-30 tuzatishlar
+   * (only ipoteka is offered); kept so the engine and old hisoblar still read.
+   */
   muddatli: {
     yoqilgan: boolean;
     minBoshlangichFoiz: number;
@@ -44,16 +50,14 @@ export interface KalkulyatorSozlamalari {
  * TODO(M7, M9): placeholder numbers.
  */
 export const DEFAULT_KALKULYATOR: KalkulyatorSozlamalari = {
-  muddatli: { yoqilgan: true, minBoshlangichFoiz: 30, maxMuddatOy: 24, ustamaFoiz: 0 },
-  banklar: [
-    { id: 'xalq', nomi: 'Xalq banki', stavka: 18, minBoshlangichFoiz: 25, muddatlarYil: [5, 10, 15, 20] },
-  ],
+  muddatli: { yoqilgan: false, minBoshlangichFoiz: 30, maxMuddatOy: 24, ustamaFoiz: 0 },
+  banklar: [{ id: 'xalq', nomi: 'Xalq banki', stavka: 18, minBoshlangichFoiz: 25, muddatlarYil: [IPOTEKA_MUDDATI_YIL] }],
 };
 
 /** A hand-typed stavka: any muddat up to this many years. */
 export const QOLDA_MAX_YIL = 30;
 /** Hand-typed stavka offers these muddatlar (years). */
-export const QOLDA_MUDDATLAR_YIL = [5, 10, 15, 20];
+export const QOLDA_MUDDATLAR_YIL = [IPOTEKA_MUDDATI_YIL];
 
 export interface MuddatliKirish {
   sxema: 'muddatli';

@@ -131,7 +131,7 @@ describe("dojim: ko'rdi yoki hisobladi, Ariza qoldirmadi", () => {
     t.clock.advance({ hours: 20 });
     const hisob = await miniApp(olga, 'POST', '/kalkulyator/hisob', {
       planirovkaId,
-      kirish: { sxema: 'muddatli', narx: 455_500_000, boshlangich: 150_000_000, oylar: 12 },
+      kirish: { sxema: 'annuitet', narx: 455_500_000, boshlangich: 150_000_000, yillar: 20, bankId: 'xalq' },
     });
     expect(hisob.statusCode).toBe(204);
     expect((await miniApp(aziz, 'POST', '/arizalar', { name: 'Aziz', phone: '901234567', planirovkaId })).statusCode).toBe(201);

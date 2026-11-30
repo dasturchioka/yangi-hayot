@@ -185,7 +185,7 @@ export function KvizScreen({ qadam }: { qadam: number }) {
         {q === 'tolov' && (
           <Savol title={t('kviz.tolov.title')}>
             <Variantlar
-              items={KVIZ_TOLOV_USULLARI.map((v) => ({ value: v, label: t(`kviz.tolov.${v}` as MessageKey) }))}
+              items={KVIZ_TOLOV_USULLARI.filter((v) => v !== 'muddatli').map((v) => ({ value: v, label: t(`kviz.tolov.${v}` as MessageKey) }))}
               value={javoblar.tolov}
               onPick={(tolov) => answer({ tolov })}
             />

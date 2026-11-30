@@ -20,10 +20,8 @@ export interface SotibOlishKontent {
   sarlavha: Matn;
   /** Stages in order: tanlash va bron → shartnoma → to'lov → notarius → kalitlar → kadastr. */
   bosqichlar: { nomi: Matn; matn: Matn }[];
-  /** Xaridor hujjatlari. */
+  /** Xaridor hujjatlari: one list, ipoteka ones included (2026-11-30 tuzatishlar). */
   hujjatlar: Matn[];
-  /** Separate list for ipoteka. */
-  ipotekaHujjatlari: Matn[];
   /** Up to 15 questions, shown as an accordion. */
   faq: { savol: Matn; javob: Matn }[];
 }
@@ -66,7 +64,6 @@ export interface KontentResponse {
     sarlavha: string;
     bosqichlar: { nomi: string; matn: string }[];
     hujjatlar: string[];
-    ipotekaHujjatlari: string[];
     faq: { savol: string; javob: string }[];
   };
   bizHaqimizda: {

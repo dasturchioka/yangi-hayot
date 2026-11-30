@@ -338,3 +338,10 @@
     transition: none;
   }
 }
+
+/* Only one muddat offered (ipoteka, 20 yil): a plain value, not a single chip. */
+.kalk-muddat-bitta {
+  margin: 0;
+  font: var(--yh-title);
+  color: var(--yh-ink);
+}

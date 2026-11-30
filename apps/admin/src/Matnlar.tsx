@@ -55,7 +55,7 @@ const TABS: Tab[] = [
   },
   {
     id: 'kalkulyator',
-    name: "Muddatli to'lov va ipoteka",
+    name: 'Ipoteka',
     // Own settings key (GET/PUT /admin/api/kalkulyator), not part of Kontent.
     render: () => <KalkulyatorForm />,
   },
@@ -340,17 +340,6 @@ function SotibOlishForm({ initial, onSaved }: { initial: SotibOlishKontent; onSa
         <ListEditor
           items={v.hujjatlar}
           onChange={(x) => upd('hujjatlar', x)}
-          max={KONTENT_LIMITLARI.hujjatlar}
-          blank={bosh}
-          addLabel="Hujjat"
-        >
-          {(h, set) => <MatnField label="Hujjat" value={h} onChange={set} />}
-        </ListEditor>
-      </Section>
-      <Section title="Ipoteka uchun hujjatlar" hint="Alohida ro'yxat: xaridor hujjatlariga qo'shimcha">
-        <ListEditor
-          items={v.ipotekaHujjatlari}
-          onChange={(x) => upd('ipotekaHujjatlari', x)}
           max={KONTENT_LIMITLARI.hujjatlar}
           blank={bosh}
           addLabel="Hujjat"

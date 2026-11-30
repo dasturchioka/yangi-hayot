@@ -236,6 +236,9 @@ function Kalkulyator({
 
       <fieldset className="kalk-group">
         <legend className="kalk-label">{t('kalk.muddat')}</legend>
+        {ch.muddatlar.length === 1 ? (
+          <p className="kalk-muddat-bitta">{t(rejim === 'muddatli' ? 'kalk.oy' : 'kalk.yil', { n: muddat })}</p>
+        ) : (
         <div className="kalk-chips">
           {ch.muddatlar.map((m) => (
             <button
@@ -249,6 +252,7 @@ function Kalkulyator({
             </button>
           ))}
         </div>
+        )}
       </fieldset>
 
       {rejim === 'ipoteka' && (

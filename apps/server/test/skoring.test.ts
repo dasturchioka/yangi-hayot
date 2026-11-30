@@ -1,4 +1,4 @@
-import { DEFAULT_SKORING, type SkoringQoidalari } from '@yh/shared';
+import { DEFAULT_KALKULYATOR, DEFAULT_SKORING, type SkoringQoidalari } from '@yh/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setSetting } from '../src/settings/settings';
 import { adminLogin } from './support/admin';
@@ -19,6 +19,8 @@ let t: TestApp;
 beforeEach(async () => {
   t = await createTestApp();
   await setSetting(t.db, 'managersGroupId', GROUP, t.clock.now());
+  // The scoring rules still know a muddatli hisob; these tests send one.
+  await setSetting(t.db, 'kalkulyator', { ...DEFAULT_KALKULYATOR, muddatli: { ...DEFAULT_KALKULYATOR.muddatli, yoqilgan: true } }, t.clock.now());
 });
 afterEach(async () => {
   await t.close();

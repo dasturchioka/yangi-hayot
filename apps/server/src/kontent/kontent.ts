@@ -32,7 +32,6 @@ export async function kontentFor(db: pg.Pool, lang: Lang): Promise<KontentRespon
       sarlavha: s.sarlavha[lang],
       bosqichlar: s.bosqichlar.map((x) => ({ nomi: x.nomi[lang], matn: x.matn[lang] })),
       hujjatlar: s.hujjatlar.map((x) => x[lang]),
-      ipotekaHujjatlari: s.ipotekaHujjatlari.map((x) => x[lang]),
       faq: s.faq.map((x) => ({ savol: x.savol[lang], javob: x.javob[lang] })),
     },
     bizHaqimizda: {

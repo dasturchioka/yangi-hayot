@@ -1,7 +1,7 @@
-import type { Bank, KalkulyatorResponse, KalkulyatorSozlamalari } from '@yh/shared';
+import { IPOTEKA_MUDDATI_YIL, type Bank, type KalkulyatorResponse, type KalkulyatorSozlamalari } from '@yh/shared';
 import { useEffect, useState } from 'react';
 import { adminApi, errorText } from './api';
-import { Switch, useDirty, type SaveState } from './controls';
+import { useDirty, type SaveState } from './controls';
 import { Form, ListEditor, Section } from './Matnlar';
 
 /** A bank row as typed: numbers stay text until saving so a half-typed «17,» is not lost. */
@@ -10,7 +10,6 @@ interface BankRow {
   nomi: string;
   stavka: string;
   minBoshlangichFoiz: string;
-  muddatlar: string;
 }
 
 const toRow = (b: Bank): BankRow => ({
@@ -18,7 +17,6 @@ const toRow = (b: Bank): BankRow => ({
   nomi: b.nomi,
   stavka: String(b.stavka),
   minBoshlangichFoiz: String(b.minBoshlangichFoiz),
-  muddatlar: b.muddatlarYil.join(', '),
 });
 
 const num = (s: string) => Number(s.trim().replace(',', '.'));
@@ -37,8 +35,9 @@ function newId(nomi: string, taken: Set<string>): string {
 }
 
 /**
- * «Matnlar va sozlamalar» → «Muddatli to'lov va ipoteka» (#12, TZ 6-b., UF-2):
- * the limits the Mini App calculator applies and the banks it offers.
+ * «Matnlar va sozlamalar» → ipoteka (#12, TZ 6-b., UF-2): the banks the Mini App
+ * calculator offers. Muddatli to'lov is off and the muddat fixed (2026-11-30 tuzatishlar);
+ * the stored muddatli terms are sent back unchanged with `yoqilgan: false`.
  */
 export function KalkulyatorForm() {
   const [muddatli, setMuddatli] = useState<KalkulyatorSozlamalari['muddatli'] | null>(null);
@@ -61,10 +60,6 @@ export function KalkulyatorForm() {
   if (!muddatli) return state.kind === 'error' ? <p className="error">{state.text}</p> : null;
 
   const touch = () => setState((s) => (s.kind === 'saved' ? { kind: 'idle' } : s));
-  const setM = <K extends keyof KalkulyatorSozlamalari['muddatli']>(k: K, v: KalkulyatorSozlamalari['muddatli'][K]) => {
-    touch();
-    setMuddatli({ ...muddatli, [k]: v });
-  };
 
   async function submit() {
     if (!muddatli) return;
@@ -77,22 +72,22 @@ export function KalkulyatorForm() {
         nomi: b.nomi.trim(),
         stavka: num(b.stavka),
         minBoshlangichFoiz: num(b.minBoshlangichFoiz),
-        muddatlarYil: b.muddatlar
-          .split(/[^0-9]+/)
-          .filter(Boolean)
-          .map(Number),
+        muddatlarYil: [IPOTEKA_MUDDATI_YIL],
       };
     });
     setState({ kind: 'saving' });
     try {
-      const r = await adminApi<KalkulyatorResponse>('PUT', '/kalkulyator', { muddatli, banklar: out });
+      const r = await adminApi<KalkulyatorResponse>('PUT', '/kalkulyator', {
+        muddatli: { ...muddatli, yoqilgan: false },
+        banklar: out,
+      });
       load(r.sozlama);
       rebase();
       setState({ kind: 'saved' });
     } catch (e) {
       setState({
         kind: 'error',
-        text: `${errorText(e)}. Tekshiring: stavka 0–100%, har bankda kamida bitta muddat.`,
+        text: `${errorText(e)}. Tekshiring: stavka 0–100%.`,
       });
     }
   }
@@ -100,27 +95,8 @@ export function KalkulyatorForm() {
   return (
     <Form state={state} dirty={dirty} onSubmit={submit}>
       <Section
-        title="Muddatli to'lov"
-        hint="Oylik to'lov = (narx − boshlang'ich to'lov) × (1 + ustama) ÷ oylar. Kalkulyator shu chegaralardan chiqishga yo'l qo'ymaydi."
-      >
-        <Switch checked={muddatli.yoqilgan} onChange={(e) => setM('yoqilgan', e.target.checked)}>
-          Muddatli to'lov bor (o'chirilsa, kalkulyatorda faqat ipoteka qoladi)
-        </Switch>
-        <div className="row">
-          <NumField
-            label="Boshl. to'lov min, %"
-            value={muddatli.minBoshlangichFoiz}
-            max={99}
-            onChange={(v) => setM('minBoshlangichFoiz', v)}
-          />
-          <NumField label="Muddat max, oy" value={muddatli.maxMuddatOy} min={1} max={240} step={1} onChange={(v) => setM('maxMuddatOy', v)} />
-          <NumField label="Ustama, % (0 — ustamasiz)" value={muddatli.ustamaFoiz} max={100} onChange={(v) => setM('ustamaFoiz', v)} />
-        </div>
-      </Section>
-
-      <Section
         title="Ipoteka banklari"
-        hint="Mini App'da shu tartibda chiqadi — birinchisi tanlangan holda ochiladi. Mijoz stavkani qo'lda ham kiritishi mumkin."
+        hint={`Faqat ipoteka, muddati ${IPOTEKA_MUDDATI_YIL} yil. Mini App'da shu tartibda chiqadi — birinchisi tanlangan holda ochiladi. Mijoz stavkani qo'lda ham kiritishi mumkin.`}
       >
         <ListEditor
           items={banklar}
@@ -130,7 +106,7 @@ export function KalkulyatorForm() {
           }}
           max={20}
           min={1}
-          blank={() => ({ id: '', nomi: '', stavka: '', minBoshlangichFoiz: '', muddatlar: '' })}
+          blank={() => ({ id: '', nomi: '', stavka: '', minBoshlangichFoiz: '' })}
           addLabel="Bank qo'shish"
           numbered
         >
@@ -162,52 +138,10 @@ export function KalkulyatorForm() {
                   onChange={(e) => set({ ...b, stavka: e.target.value })}
                 />
               </label>
-              <label className="field">
-                <span>Muddatlar, yil</span>
-                <input
-                  required
-                  className="tabular"
-                  placeholder="5, 10, 15, 20"
-                  value={b.muddatlar}
-                  onChange={(e) => set({ ...b, muddatlar: e.target.value })}
-                />
-              </label>
             </div>
           )}
         </ListEditor>
       </Section>
     </Form>
-  );
-}
-
-function NumField({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max,
-  step = 0.1,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min?: number;
-  max: number;
-  step?: number;
-}) {
-  return (
-    <label className="field grow">
-      <span>{label}</span>
-      <input
-        required
-        type="number"
-        className="tabular"
-        min={min}
-        max={max}
-        step={step}
-        value={Number.isFinite(value) ? value : ''}
-        onChange={(e) => onChange(e.target.valueAsNumber)}
-      />
-    </label>
   );
 }

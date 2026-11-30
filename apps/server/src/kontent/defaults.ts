@@ -26,8 +26,8 @@ export const DEFAULT_SOTIB_OLISH: SotibOlishKontent = {
     {
       nomi: { uz: "To'lov", ru: 'Оплата' },
       matn: {
-        uz: "To'liq to'lov, muddatli to'lov yoki bank ipotekasi — o'zingizga qulayini tanlang.",
-        ru: 'Полная оплата, рассрочка или ипотека банка — выберите удобный вариант.',
+        uz: "To'liq to'lov yoki bank ipotekasi — o'zingizga qulayini tanlang.",
+        ru: 'Полная оплата или ипотека банка — выберите удобный вариант.',
       },
     },
     {
@@ -56,21 +56,11 @@ export const DEFAULT_SOTIB_OLISH: SotibOlishKontent = {
     { uz: 'Pasport yoki ID-karta', ru: 'Паспорт или ID-карта' },
     { uz: 'JShShIR (PINFL)', ru: 'ПИНФЛ' },
     { uz: "Turmush o'rtog'ining roziligi (oilali bo'lsa)", ru: 'Согласие супруга(-и) (если в браке)' },
-  ],
-  ipotekaHujjatlari: [
-    { uz: 'Pasport yoki ID-karta', ru: 'Паспорт или ID-карта' },
     { uz: "Ish joyidan ma'lumotnoma", ru: 'Справка с места работы' },
     { uz: "So'nggi 12 oylik daromad haqida ma'lumotnoma", ru: 'Справка о доходах за последние 12 месяцев' },
     { uz: "Nikoh guvohnomasi (oilali bo'lsa)", ru: 'Свидетельство о браке (если в браке)' },
   ],
   faq: [
-    {
-      savol: { uz: "Muddatli to'lov bormi?", ru: 'Есть ли рассрочка?' },
-      javob: {
-        uz: "Shartlarni menejer aytib beradi. «To'lovni hisoblash» tugmasi bilan oylik to'lovni hisoblang.",
-        ru: 'Условия расскажет менеджер. Ежемесячный платёж можно посчитать кнопкой «Рассчитать платёж».',
-      },
-    },
     {
       savol: { uz: 'Narx qaysi valyutada?', ru: 'В какой валюте цены?' },
       javob: { uz: "Barcha narxlar so'mda.", ru: 'Все цены — в сумах.' },

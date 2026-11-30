@@ -34,12 +34,13 @@ async function setSozlama(s: KalkulyatorSozlamalari = sozlama) {
 }
 
 describe('kalkulyator settings', () => {
-  it('the Mini App reads the defaults: muddatli to‘lov on, Xalq banki first', async () => {
+  it('the Mini App reads the defaults: only ipoteka (muddatli to‘lov off), Xalq banki first, 20 yil', async () => {
     const res = await t.app.inject({ method: 'GET', url: '/api/kalkulyator', headers: auth() });
     expect(res.statusCode).toBe(200);
     const { sozlama } = res.json();
-    expect(sozlama.muddatli.yoqilgan).toBe(true);
+    expect(sozlama.muddatli.yoqilgan).toBe(false);
     expect(sozlama.banklar[0].nomi).toBe('Xalq banki');
+    expect(sozlama.banklar[0].muddatlarYil).toEqual([20]);
   });
 
   it('the Administrator changes them in the admin-panel; the Mini App sees the change', async () => {
@@ -73,6 +74,10 @@ describe('kalkulyator settings', () => {
 });
 
 describe('«hisobladi» is recorded for dojim (#17) and Daraja (#18)', () => {
+  // The engine still reads muddatli hisoblar (old ones, or if it is switched back on).
+  beforeEach(async () => {
+    await setSozlama();
+  });
   const hisob = (payload: Record<string, unknown>) =>
     t.app.inject({ method: 'POST', url: '/api/kalkulyator/hisob', headers: auth(), payload });
 
@@ -222,6 +227,7 @@ describe('«Hisobni menejerga yuborish» → bot_calc Ariza', () => {
   });
 
   it('shows in the Mijoz‘s own Arizalar as a kalkulyator Ariza', async () => {
+    await setSozlama();
     await postAriza({
       name: 'Aziz',
       phone: '901234567',

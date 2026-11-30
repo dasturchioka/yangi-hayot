@@ -233,7 +233,7 @@ describe('Ko‘rishga yozilish and kalkulyator from a Xonadon', () => {
         name: 'Aziz',
         phone: '90 123 45 67',
         xonadonId,
-        kirish: { sxema: 'muddatli', narx: 455_500_000, boshlangich: 136_650_000, oylar: 24 },
+        kirish: { sxema: 'annuitet', narx: 455_500_000, boshlangich: 136_650_000, yillar: 20, bankId: 'xalq' },
       },
     });
 
@@ -299,7 +299,7 @@ describe('Sevimli Xonadonlar and taqqoslash (UF-5)', () => {
         maydon: 54.5,
         boshlangichNarx: 455_500_000,
         kvMetrNarxi: 8_357_798,
-        oylikTolov: 13_285_417, // default muddatli: 30%, 24 oy, ustama 0 → 318 850 000 / 24
+        oylikTolov: 5_272_338, // default: Xalq banki annuitet, 25%, 18%, 20 yil
         holat: 'sotuvda',
       },
       {
@@ -315,7 +315,7 @@ describe('Sevimli Xonadonlar and taqqoslash (UF-5)', () => {
         maydon: 54.5,
         boshlangichNarx: 455_500_000, // Boshlang'ich narx: lowest own narx of bo'sh Xonadonlar (ADR 0003)
         kvMetrNarxi: 8_357_798,
-        oylikTolov: 13_285_417,
+        oylikTolov: 5_272_338,
         holat: 'sotuvda',
       },
     ]);

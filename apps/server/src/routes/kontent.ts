@@ -29,7 +29,6 @@ const SotibOlish = z.object({
   sarlavha: qisqa(),
   bosqichlar: z.array(z.object({ nomi: qisqa(), matn: matn() })).min(1).max(KONTENT_LIMITLARI.bosqichlar),
   hujjatlar: z.array(qisqa()).max(KONTENT_LIMITLARI.hujjatlar),
-  ipotekaHujjatlari: z.array(qisqa()).max(KONTENT_LIMITLARI.hujjatlar),
   faq: z.array(z.object({ savol: qisqa(), javob: matn() })).max(KONTENT_LIMITLARI.faq),
 });
 

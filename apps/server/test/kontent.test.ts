@@ -27,13 +27,14 @@ describe('Kontent: «Qanday sotib olish», FAQ, «Biz haqimizda», kontaktlar', 
     return res.json() as KontentResponse;
   };
 
-  it('works out of the box in both languages: 6 stages, documents, ipoteka list, FAQ, 1349', async () => {
+  it('works out of the box in both languages: 6 stages, one documents list, FAQ, 1349', async () => {
     const uz = await kontent('uz');
     const ru = await kontent('ru');
 
     expect(uz.sotibOlish.bosqichlar).toHaveLength(6);
-    expect(uz.sotibOlish.hujjatlar.length).toBeGreaterThan(0);
-    expect(uz.sotibOlish.ipotekaHujjatlari.length).toBeGreaterThan(0);
+    expect(uz.sotibOlish.hujjatlar).toContain("Ish joyidan ma'lumotnoma");
+    expect(uz.sotibOlish.hujjatlar.filter((h) => h.startsWith('Pasport'))).toHaveLength(1);
+    expect(uz.sotibOlish.faq.map((f) => f.savol)).not.toContain("Muddatli to'lov bormi?");
     expect(uz.sotibOlish.faq.length).toBeGreaterThan(0);
     expect(uz.kontaktlar.telefon).toBe('1349');
     expect(uz.sotibOlish.sarlavha).not.toBe(ru.sotibOlish.sarlavha);

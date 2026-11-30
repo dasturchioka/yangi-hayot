@@ -47,7 +47,6 @@ function SotibOlish({ k }: { k: KontentResponse['sotibOlish'] }) {
       </ol>
 
       {k.hujjatlar.length > 0 && <Hujjatlar title={t('kontent.hujjatlar')} items={k.hujjatlar} />}
-      {k.ipotekaHujjatlari.length > 0 && <Hujjatlar title={t('kontent.ipotekaHujjatlari')} items={k.ipotekaHujjatlari} />}
 
       {k.faq.length > 0 && (
         <section className="kontent-section">
