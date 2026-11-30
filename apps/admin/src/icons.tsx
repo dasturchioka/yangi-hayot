@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Mic,
   Paperclip,
+  LayoutDashboard,
   Clapperboard,
   ArrowRight,
   ArrowUp,
@@ -42,6 +43,7 @@ import {
  * Sections by name, so sections added later (#15, #17, #18) only add a line here; unknown ones get a dot.
  */
 const SECTION_ICONS: Record<string, LucideIcon> = {
+  Dashboard: LayoutDashboard,
   Xonadonlar: LayoutGrid,
   Import: Upload,
   Loyihalar: Building2,

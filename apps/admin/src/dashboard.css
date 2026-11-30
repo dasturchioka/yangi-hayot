@@ -1,0 +1,44 @@
+/* Dashboard (12-band): built on the Voronka card / table styles. */
+.db-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--yh-space-12);
+}
+.db-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yh-space-4);
+}
+.db-tile p,
+.db-tile h2 {
+  margin: 0;
+}
+.db-tile-title {
+  font-weight: 500;
+}
+.db-tile-n {
+  font: var(--yh-h1, 700 32px/38px var(--yh-font));
+  color: var(--yh-ink);
+}
+.db-up {
+  color: var(--yh-status-free-fg);
+  font-weight: 600;
+}
+.db-down {
+  color: var(--yh-status-error-fg);
+  font-weight: 600;
+}
+.dashboard .vr-card.flush {
+  overflow-x: auto;
+}
+.dashboard .vr-views {
+  width: 30%;
+  min-width: 180px;
+}
+.dashboard .vr-views-track {
+  width: calc(100% - 104px);
+}
+.dashboard .vr-views-n {
+  width: 96px;
+  white-space: nowrap;
+}

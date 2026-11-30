@@ -13,6 +13,7 @@ import { KvizScreen } from './kviz/KvizScreen';
 import { TanlashScreen } from './tanlash/TanlashScreen';
 import { XonadonScreen } from './katalog/xonadon';
 import { openStartScreen } from './start';
+import { useEkranVaqti } from './ekranVaqti';
 import { TaklifScreen } from './taklif/TaklifScreen';
 import { getInitData, guessLang, setBackButton } from './telegram';
 import { BoshScreen, isTabRoute, ProfilMenu, TabBar, TilTanlash } from './nav/nav';
@@ -61,6 +62,7 @@ function OutsideTelegram() {
 
 function Screens() {
   const route = useRoute();
+  useEkranVaqti(route);
   const tab = isTabRoute(route) ? route.name : null;
   // Root tabs have no back step; every inner screen gets Telegram's native back button.
   useEffect(

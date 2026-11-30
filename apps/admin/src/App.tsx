@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { adminApi, onUnauthorized } from './api';
 import { ROL_LABEL } from './format';
 import { CollapseIcon, ExpandIcon, LogoutIcon, MenuIcon, SectionIcon } from './icons';
+import { DashboardScreen } from './Dashboard';
 import { FoydalanuvchilarScreen } from './Foydalanuvchilar';
 import { ImportScreen } from './Import';
 import { JurnalScreen } from './Jurnal';
@@ -29,6 +30,7 @@ interface Section {
 }
 
 const SECTIONS: Section[] = [
+  { name: 'Dashboard', slug: 'dashboard', rollar: ['administrator'], render: () => <DashboardScreen /> },
   {
     name: 'Xonadonlar',
     slug: 'xonadonlar',

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { addDays, toTashkent } from '../clock';
 import { voronka } from '../hodisa/voronka';
+import { dashboard } from '../hodisa/dashboard';
 import { getSetting, setSetting } from '../settings/settings';
 import { Sana } from './admin-yozilish';
 
@@ -33,6 +34,13 @@ export async function adminHisobotRoutes(app: FastifyInstance, deps: Pick<AppDep
     const dan = q.data.dan ?? addDays(gacha, -6);
     if (dan > gacha || addDays(dan, VORONKA_MAX_KUN) <= gacha) return reply.code(400).send({ error: 'bad_period' });
     return voronka(deps.db, { dan, gacha, manba: q.data.manba ?? null, loyihaId: q.data.loyihaId ?? null });
+  });
+
+  // Dashboard (2026-11-30 tuzatishlar, 12-band): default — the current Tashkent month.
+  app.get('/dashboard', async (req, reply) => {
+    const q = z.object({ oy: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'bad_request' });
+    return dashboard(deps.db, q.data.oy ?? toTashkent(deps.clock.now()).date.slice(0, 7));
   });
 
   app.get('/hisobot-sozlamalari', async () => getSetting(deps.db, 'hisobot'));

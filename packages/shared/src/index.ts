@@ -860,3 +860,65 @@ export interface VoronkaResponse {
   engKopKorilgan: KorilganPlanirovkaDto[];
   tanlov: { manbalar: string[]; loyihalar: { id: number; nomi: string }[] };
 }
+
+// ---- Dashboard (mijoz tuzatishlari 2026-11-30, 12-band) ----
+
+/** Mini App screens whose visible time is recorded (the Mini App's route names). */
+export const EKRANLAR = [
+  'bosh',
+  'loyihalar',
+  'loyiha',
+  'planirovkalar',
+  'planirovka',
+  'xonadon',
+  'sevimlilar',
+  'taqqoslash',
+  'kalkulyator',
+  'sotibOlish',
+  'bizHaqimizda',
+  'taklif',
+  'ariza',
+  'yozilish',
+  'yozilishKorish',
+  'yozilishKochirish',
+  'mening',
+  'tanlash',
+  'kviz',
+] as const;
+export type Ekran = (typeof EKRANLAR)[number];
+
+/** POST /api/ekran — seconds a screen was visible; the Loyiha it is about, when there is one. */
+export interface EkranVaqtiRequest {
+  ekran: Ekran;
+  soniya: number;
+  loyihaId?: number;
+  planirovkaId?: number;
+  xonadonId?: number;
+}
+
+/** GET /admin/api/dashboard?oy=YYYY-MM (Administrator). Month = Tashkent calendar month. */
+export interface DashboardResponse {
+  /** The month shown, «2026-11», and the one before it. */
+  oy: string;
+  oldingiOy: string;
+  /** Distinct Mijozlar who opened the Mini App or pressed /start in the bot that month. */
+  foydalanuvchilar: { joriy: number; oldingi: number };
+  /** Mijozlar seen for the first time that month. */
+  yangi: { joriy: number; oldingi: number };
+  /** Every Loyiha, most interested Mijozlar first (this month). */
+  loyihalar: {
+    id: number;
+    nomi: string;
+    shahar: Shahar;
+    /** Distinct Mijozlar who opened its screens, left an Ariza or booked a viewing. */
+    mijozlar: number;
+    /** Openings of its Loyiha / Planirovka / Xonadon screens. */
+    korishlar: number;
+    arizalar: number;
+    yozilishlar: number;
+    /** Seconds spent on its screens. */
+    soniya: number;
+  }[];
+  /** Mini App screens by total time (this month). */
+  ekranlar: { ekran: Ekran; korishlar: number; mijozlar: number; soniya: number }[];
+}
