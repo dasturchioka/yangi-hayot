@@ -39,7 +39,7 @@ export const ru = {
   'planirovka.fakt.xonalar': 'Комнат',
   'planirovka.oylik.muddatli': 'В рассрочку на {n} мес.',
   'planirovka.oylik.ipoteka': 'В ипотеку · {bank}',
-  'planirovka.oylik': '{narx} в месяц',
+  'planirovka.oylik': 'Сколько платить в месяц?',
   'planirovka.korinish.chizma': 'План',
   'planirovka.korinish.video': 'Видео',
   'planirovka.qongiroq': 'Позвонить',

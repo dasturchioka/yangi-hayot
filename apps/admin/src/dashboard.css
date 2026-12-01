@@ -28,17 +28,112 @@
   color: var(--yh-status-error-fg);
   font-weight: 600;
 }
+.dashboard.wide {
+  max-width: none;
+}
+.db-tiles .db-tile {
+  padding: var(--yh-space-20) 24px;
+}
+.db-tile-n {
+  font-size: 40px;
+  line-height: 48px;
+}
+
+/* Tables: full width, larger type and rows than the Voronka ones */
 .dashboard .vr-card.flush {
   overflow-x: auto;
 }
-.dashboard .vr-views {
-  width: 30%;
-  min-width: 180px;
+.dashboard .vr-card-head {
+  padding: var(--yh-space-20) 24px;
 }
-.dashboard .vr-views-track {
-  width: calc(100% - 104px);
+.dashboard .vr-card-head .title {
+  font-size: 18px;
 }
-.dashboard .vr-views-n {
-  width: 96px;
+.db-table {
+  min-width: 860px;
+  font-size: 16px;
+}
+.db-table thead th {
+  padding-top: var(--yh-space-12);
+  padding-bottom: var(--yh-space-12);
+  font-size: 13px;
+  background: var(--yh-surface);
+}
+.db-table td {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.db-table thead th:first-child,
+.db-table td:first-child {
+  padding-left: 24px;
+}
+.db-table thead th:last-child,
+.db-table td:last-child {
+  padding-right: 24px;
+}
+.db-table .vr-pl-name {
+  font-size: 16px;
+}
+.db-table .vr-pl-sub {
+  font-size: 13px;
+}
+.db-table td.num {
+  color: var(--yh-ink);
+  font-weight: 600;
+}
+.db-table td.num.is-zero,
+.db-table td.vr-rank {
+  color: var(--yh-muted);
+  font-weight: 400;
+}
+.db-table tbody tr {
+  transition: background-color 120ms ease;
+}
+.db-table tbody tr:hover td {
+  background: var(--yh-surface);
+}
+.db-table tr.db-quiet .vr-pl-name {
+  color: var(--yh-ink-2);
+  font-weight: 500;
+}
+
+/* Value + bar: the track spans the column so bars compare row to row */
+.db-bar-col {
+  width: 38%;
+}
+.db-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--yh-space-12);
+}
+.db-bar-n {
+  flex: none;
+  min-width: 64px;
+  font-weight: 600;
   white-space: nowrap;
+}
+.db-quiet .db-bar-n {
+  color: var(--yh-muted);
+  font-weight: 400;
+}
+.db-bar-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--yh-line);
+  overflow: hidden;
+}
+.db-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--yh-primary);
+  transform-origin: left center;
+  transition: transform 240ms var(--yh-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-bar-fill,
+  .db-table tbody tr {
+    transition: none;
+  }
 }

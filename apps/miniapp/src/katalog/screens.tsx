@@ -1,5 +1,4 @@
 import {
-  namunaviyOylik,
   SHAHARLAR,
   taqqoslashKaliti,
   type KalkulyatorSozlamalari,
@@ -488,7 +487,7 @@ function Planirovka({ p }: { p: PlanirovkaDto }) {
       {p.holat === 'band' && <p className="note note-band">{t('holat.bandHint')}</p>}
 
       {!sold && sozlama && (
-        <OylikCard narx={p.boshlangichNarx} sozlama={sozlama} hisoblash={{ name: 'kalkulyator', planirovkaId: p.id }} />
+        <OylikCard sozlama={sozlama} hisoblash={{ name: 'kalkulyator', planirovkaId: p.id }} />
       )}
 
       {p.video && (
@@ -508,20 +507,20 @@ function Planirovka({ p }: { p: PlanirovkaDto }) {
   );
 }
 
-/** Dark card (kit p.9): a typical monthly payment for this narx, «Hisoblash» opens the calculator with it. */
-export function OylikCard({ narx, sozlama, hisoblash }: { narx: number | null; sozlama: KalkulyatorSozlamalari; hisoblash: Route }) {
+/** Dark card (kit p.9): a hook title (no sum), «Hisoblash» opens the calculator with this narx. */
+export function OylikCard({ sozlama, hisoblash }: { sozlama: KalkulyatorSozlamalari; hisoblash: Route }) {
   const t = useT();
-  const oylik = namunaviyOylik(narx, sozlama);
-  if (oylik === null) return null;
   const bank = sozlama.banklar[0];
   const sharti = sozlama.muddatli.yoqilgan
     ? t('planirovka.oylik.muddatli', { n: sozlama.muddatli.maxMuddatOy })
-    : t('planirovka.oylik.ipoteka', { bank: bank?.nomi ?? '' });
+    : bank
+      ? t('planirovka.oylik.ipoteka', { bank: bank.nomi })
+      : null;
   return (
     <div className="oylik-card">
       <span className="oylik-card-text">
-        <span className="caption">{sharti}</span>
-        <span className="oylik-card-sum">{t('planirovka.oylik', { narx: t('narx.som', { narx: t('narx.mln', { n: mln(oylik) }) }) })}</span>
+        {sharti && <span className="caption">{sharti}</span>}
+        <span className="oylik-card-sum">{t('planirovka.oylik')}</span>
       </span>
       <a className="oylik-card-button" href={href(hisoblash)}>
         {t('kalk.hisoblash')}

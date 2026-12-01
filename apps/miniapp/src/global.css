@@ -876,7 +876,7 @@ button.chip-on-photo {
   color: var(--yh-status-free-fg);
 }
 
-/* Dark ink card: typical monthly payment, brand «Hisoblash» (kit p.9) */
+/* Dark ink card: hook title (no sum), brand «Hisoblash» (kit p.9) */
 .oylik-card {
   display: flex;
   align-items: center;

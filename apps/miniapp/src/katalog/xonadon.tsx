@@ -1,6 +1,5 @@
 import {
   XONADON_HOLATI_BADGE,
-  namunaviyOylik,
   taqqoslashKaliti,
   type KalkulyatorSozlamalari,
   type LoyihaDto,
@@ -132,8 +131,8 @@ function Xonadon({ x, p }: { x: XonadonDto; p: PlanirovkaDto }) {
       {sold && <p className="note note-info">{t('xonadon.sotilgan')}</p>}
 
       {!sold &&
-        (sozlama && namunaviyOylik(x.narx, sozlama) !== null ? (
-          <OylikCard narx={x.narx} sozlama={sozlama} hisoblash={hisoblash} />
+        (sozlama ? (
+          <OylikCard sozlama={sozlama} hisoblash={hisoblash} />
         ) : (
           <a className="button-secondary" href={href(hisoblash)}>
             <CalculatorIcon size={18} />

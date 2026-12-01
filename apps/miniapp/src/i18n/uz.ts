@@ -41,7 +41,7 @@ export const uz: Dictionary = {
   'planirovka.fakt.xonalar': 'Xonalar',
   'planirovka.oylik.muddatli': "Muddatli to'lov bilan, {n} oy",
   'planirovka.oylik.ipoteka': '{bank} ipotekasi bilan',
-  'planirovka.oylik': 'oyiga {narx}',
+  'planirovka.oylik': "Oyiga qancha to'laysiz?",
   'planirovka.korinish.chizma': 'Chizma',
   'planirovka.korinish.video': 'Video',
   'planirovka.qongiroq': "Qo'ng'iroq qilish",

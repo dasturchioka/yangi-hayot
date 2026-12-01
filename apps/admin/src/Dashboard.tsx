@@ -106,8 +106,8 @@ export function DashboardScreen() {
       {data && (
         <div className={loading ? 'vr-body is-loading' : 'vr-body'} aria-busy={loading}>
           <div className="db-tiles">
-            <Tile title="Kirgan foydalanuvchilar" hint="Mini App’ni ochgan yoki botda /start bosgan" qiymat={data.foydalanuvchilar} oy={data.oy} oldingiOy={data.oldingiOy} />
-            <Tile title="Yangi Mijozlar" hint="Birinchi marta kelganlar" qiymat={data.yangi} oy={data.oy} oldingiOy={data.oldingiOy} />
+            <Tile title="Kirgan foydalanuvchilar" hint="Mini App’ni ochgan yoki botda /start bosgan" qiymat={data.foydalanuvchilar} oldingiOy={data.oldingiOy} />
+            <Tile title="Yangi Mijozlar" hint="Birinchi marta kelganlar" qiymat={data.yangi} oldingiOy={data.oldingiOy} />
           </div>
           <Loyihalar data={data} />
           <Ekranlar data={data} />
@@ -121,13 +121,11 @@ function Tile({
   title,
   hint,
   qiymat,
-  oy,
   oldingiOy,
 }: {
   title: string;
   hint: string;
   qiymat: { joriy: number; oldingi: number };
-  oy: string;
   oldingiOy: string;
 }) {
   const farq = qiymat.joriy - qiymat.oldingi;
@@ -143,11 +141,23 @@ function Tile({
           {foiz !== null && ` (${foiz > 0 ? '+' : ''}${foiz}%)`}
         </span>{' '}
         <span className="muted">
-          {oyNomi(oldingiOy)}: {son(qiymat.oldingi)} · {oyNomi(oy)}
+          {oyNomi(oldingiOy)}: {son(qiymat.oldingi)}
         </span>
       </p>
       <p className="small muted">{hint}</p>
     </section>
+  );
+}
+
+/** Value + a bar on a light track; the track spans the column so bars compare at a glance. */
+function Bar({ n, ulush }: { n: string; ulush: number }) {
+  return (
+    <span className="db-bar">
+      <span className="db-bar-n">{n}</span>
+      <span className="db-bar-track" aria-hidden>
+        <span className="db-bar-fill" style={{ transform: `scaleX(${ulush})` }} />
+      </span>
+    </span>
   );
 }
 
@@ -167,12 +177,12 @@ function Loyihalar({ data }: { data: DashboardResponse }) {
       {!bor ? (
         <p className="muted pad">Bu oyda loyihalarga qiziqish bo‘lmagan.</p>
       ) : (
-        <table className="vr-table vr-top">
+        <table className="vr-table vr-top db-table">
           <thead>
             <tr>
               <th className="num vr-rank">№</th>
               <th>Loyiha</th>
-              <th>Qiziqqanlar</th>
+              <th className="db-bar-col">Qiziqqanlar</th>
               <th className="num">Ochishlar</th>
               <th className="num">Vaqt</th>
               <th className="num">Arizalar</th>
@@ -181,17 +191,14 @@ function Loyihalar({ data }: { data: DashboardResponse }) {
           </thead>
           <tbody>
             {data.loyihalar.map((l, i) => (
-              <tr key={l.id}>
+              <tr key={l.id} className={l.mijozlar ? undefined : 'db-quiet'}>
                 <td className="num vr-rank">{i + 1}</td>
                 <td>
                   <span className="vr-pl-name">{l.nomi}</span>
                   <span className="vr-pl-sub">{l.shahar === 'toshkent' ? 'Toshkent' : 'Navoiy'}</span>
                 </td>
-                <td className="vr-views" title={`${l.mijozlar} Mijoz`}>
-                  <span className="vr-views-track" aria-hidden>
-                    <span className="vr-views-bar" style={{ transform: `scaleX(${l.mijozlar / max})` }} />
-                  </span>
-                  <span className="vr-views-n">{son(l.mijozlar)}</span>
+                <td title={`${l.mijozlar} Mijoz`}>
+                  <Bar n={son(l.mijozlar)} ulush={l.mijozlar / max} />
                 </td>
                 <td className={l.korishlar ? 'num' : 'num is-zero'}>{son(l.korishlar)}</td>
                 <td className={l.soniya ? 'num' : 'num is-zero'}>{l.soniya ? vaqt(l.soniya) : '—'}</td>
@@ -219,12 +226,12 @@ function Ekranlar({ data }: { data: DashboardResponse }) {
       {data.ekranlar.length === 0 ? (
         <p className="muted pad">Bu oyda ma’lumot yo‘q.</p>
       ) : (
-        <table className="vr-table vr-top">
+        <table className="vr-table vr-top db-table">
           <thead>
             <tr>
               <th className="num vr-rank">№</th>
               <th>Sahifa</th>
-              <th>Jami vaqt</th>
+              <th className="db-bar-col">Jami vaqt</th>
               <th className="num">O‘rtacha</th>
               <th className="num">Ochishlar</th>
               <th className="num">Mijozlar</th>
@@ -237,11 +244,8 @@ function Ekranlar({ data }: { data: DashboardResponse }) {
                 <td>
                   <span className="vr-pl-name">{EKRAN_NOMI[e.ekran] ?? e.ekran}</span>
                 </td>
-                <td className="vr-views" title={vaqt(e.soniya)}>
-                  <span className="vr-views-track" aria-hidden>
-                    <span className="vr-views-bar" style={{ transform: `scaleX(${e.soniya / max})` }} />
-                  </span>
-                  <span className="vr-views-n">{vaqt(e.soniya)}</span>
+                <td title={vaqt(e.soniya)}>
+                  <Bar n={vaqt(e.soniya)} ulush={e.soniya / max} />
                 </td>
                 <td className="num">{vaqt(Math.round(e.soniya / e.korishlar))}</td>
                 <td className="num">{son(e.korishlar)}</td>
