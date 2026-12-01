@@ -1,9 +1,5 @@
 /* «Xonadonlar» (#22, ADR 0003) — UI kit «Yashil barg», admin page 2. */
 
-.xon {
-  max-width: 1280px;
-}
-
 .xon-head {
   display: flex;
   flex-wrap: wrap;

@@ -174,7 +174,6 @@ a.nav.active svg {
 }
 
 .stack {
-  max-width: 1200px;
   gap: var(--yh-space-20);
   /* one column that never grows past the screen: wide children (tabs, tables) scroll inside */
   grid-template-columns: minmax(0, 1fr);

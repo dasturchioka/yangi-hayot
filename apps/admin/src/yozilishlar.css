@@ -1,9 +1,5 @@
 /* ---- «Ko'rishga yozilishlar» and «Ko'rish kunlari va vaqtlari» (#11, UI kit p.22–23) ---- */
 
-.yozilishlar {
-  max-width: 1120px;
-}
-
 .yz-head {
   display: flex;
   flex-wrap: wrap;

@@ -1,7 +1,4 @@
 /* ---- Rassilka: composer on the left, the phone preview beside it ---- */
-.bc-page {
-  max-width: 1120px;
-}
 .bc-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

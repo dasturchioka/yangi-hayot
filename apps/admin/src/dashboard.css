@@ -28,9 +28,6 @@
   color: var(--yh-status-error-fg);
   font-weight: 600;
 }
-.dashboard.wide {
-  max-width: none;
-}
 .db-tiles .db-tile {
   padding: var(--yh-space-20) 24px;
 }

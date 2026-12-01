@@ -55,7 +55,6 @@ body {
 .stack {
   display: grid;
   gap: var(--yh-space-12);
-  max-width: 960px;
 }
 
 .row {
@@ -279,10 +278,6 @@ button.small {
   .layout {
     grid-template-columns: 1fr;
   }
-}
-
-.wide {
-  max-width: 1200px;
 }
 
 .row.between {

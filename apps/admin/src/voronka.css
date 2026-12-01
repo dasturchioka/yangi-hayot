@@ -1,7 +1,6 @@
 /* ---- «Analitika → Voronka» (#20, UF-7) ---- */
 
 .voronka {
-  max-width: 1120px;
   gap: var(--yh-space-20);
   /* Funnel stages are ordinal: one green, light → dark (validated: monotone L, light end 2.4:1 on white). */
   --vr-step-0: #5cb979;
