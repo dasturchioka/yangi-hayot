@@ -134,14 +134,15 @@ Manba: «Yangi Hayot mini-app — tuzatishlar ro'yxati» (13 band) + qo'shimcha:
 
 | № | Talab | Qanday bajarildi |
 |---|---|---|
-| 1 | /start → til → «Qayerda turasiz?» | Til tanlangach bot so'raydi: Toshkent / Navoiy / Boshqa shahar; javob Mijozda (`yashash_shahri`), Toshkent/Navoiy — Shaharga qiziqish; Mini App shu shaharni birinchi ochadi |
+| 1 | /start → til → «Qayerda turasiz?» | Shahar javob berilmaguncha /start (va /restart) avval tilni so'raydi — til boshqa joyda (Profil) tanlangan bo'lsa ham; til tanlangach bot so'raydi: Toshkent / Navoiy / Boshqa shahar; javob Mijozda (`yashash_shahri`), Toshkent/Navoiy — Shaharga qiziqish; Mini App shu shaharni birinchi ochadi |
 | 2 | Botga Mini App menu button | Bot start'da umumiy «Menyu» tugmasi; til tanlangach Mijoz tilida |
 | 3 | Kartochkalarda «N ta bo'sh» yo'q | Loyiha kartochkalari (Loyihalar tabi, bosh sahifa) |
-| 4 | Shaxmatka yo'q | ADR 0004 |
+| 4 | Shaxmatka yo'q | Mini App — ADR 0004; admin-panel «Xonadonlar» ham (2026-12-02) — ADR 0005, qavat toolbar'dagi «Qavat» tanlovida |
 | 5 | Topshirilgan loyihalar asosiy ro'yxatda | Bitta ro'yxat, Sotuvda oldin; kartochkada «Topshirilgan»; «Biz haqimizda»dagi alohida portfolio olib tashlandi; ariza va yozilish ularga ham ishlaydi |
 | 6 | Planirovkada YouTube video, rasm o'rniga | YouTube va yuklangan video Mini App ichida o'ynaydi: chizma bo'lmasa — uning o'rnida, bo'lsa — «Chizma \| Video» almashtirgich |
 | 7 | Bo'lib to'lash yo'q, faqat ipoteka | Kalkulyator, kviz, FAQ, matnlar; saqlangan sozlamalar — 0020 migratsiyasi |
 | 8 | Ipoteka faqat 20 yil | Banklarda muddat 20 yil, admin'da muddat maydoni yo'q |
+| 8a | Kalkulyatorda «Ortiqcha to'lov» va «Umumiy summa» yo'q (2026-12-02) | Mini App natijasida faqat oylik to'lov, kredit summasi, stavka; menejer izohida (amoCRM) qoladi |
 | 9 | Hujjatlar bitta ro'yxatda | «Ipoteka uchun qo'shimcha» asosiy ro'yxatga qo'shildi, pasport takrorlanmaydi |
 | 10 | Profilda til almashtirish | Profil → «Til»; bot ham shu tilda javob beradi |
 | 11 | Telefon tugmasi qo'ng'iroq qiladi | Planirovka / Xonadon kartochkasidagi tugma `tel:` (Kontaktlar raqami) |

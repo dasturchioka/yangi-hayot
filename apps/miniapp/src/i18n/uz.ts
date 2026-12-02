@@ -219,8 +219,6 @@ export const uz: Dictionary = {
   'kalk.oxirgi': 'Oxirgisi — {summa}',
   'kalk.kredit': 'Kredit summasi',
   'kalk.qoldiq': "Bo'lib to'lanadi",
-  'kalk.ortiqcha': "Ortiqcha to'lov",
-  'kalk.umumiy': 'Umumiy summa',
   'kalk.ustama': 'Ustama',
   'kalk.ustamaYoq': 'Ustamasiz',
   'kalk.yillikStavka': 'Yillik stavka',

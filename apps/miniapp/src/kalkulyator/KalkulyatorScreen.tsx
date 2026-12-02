@@ -413,14 +413,6 @@ function Natija({ natija, empty }: { natija: KalkulyatorNatija | null; empty: st
               : `${foizText(natija.stavka)}%`}
           </dd>
         </div>
-        <div>
-          <dt>{t('kalk.ortiqcha')}</dt>
-          <dd>{qisqa(t, natija.ortiqcha)}</dd>
-        </div>
-        <div>
-          <dt>{t('kalk.umumiy')}</dt>
-          <dd>{qisqa(t, natija.umumiy)}</dd>
-        </div>
       </dl>
     </section>
   );

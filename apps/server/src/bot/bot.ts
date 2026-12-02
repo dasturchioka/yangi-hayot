@@ -48,8 +48,9 @@ export async function handleBotEvent(deps: BotDeps, user: BotUser, event: BotEve
   switch (event.type) {
     case 'start':
       await botKirdi(deps.db, mijoz.telegramId, now);
-      if (!mijoz.langChosen) return [askLang(mijoz)];
-      if (!mijoz.yashashShahri) return [askShahar(mijoz.telegramId, mijoz.lang)];
+      // Onboarding is always language → «Qayerda turasiz?» → welcome: until the city is answered the
+      // language is asked again, even if it was set elsewhere (Mini App profile, bot import).
+      if (!mijoz.langChosen || !mijoz.yashashShahri) return [askLang(mijoz)];
       return welcome(ctx, mijoz.lang);
     case 'callback':
       return onCallback(ctx, event.data);
@@ -116,11 +117,11 @@ function openApp(ctx: Ctx, text: 'menuOpen' | 'arizaOpen', button: 'btnMenu' | '
 /** /restart: forget unfinished steps (and, later, the AI dialog); keep contact, language, Manba, Arizalar. */
 async function restart(ctx: Ctx): Promise<BotAction[]> {
   await setBotStep(ctx.deps.db, ctx.mijoz.telegramId, null, null, ctx.now);
-  if (!ctx.mijoz.langChosen) return [askLang(ctx.mijoz)];
+  if (!ctx.mijoz.langChosen || !ctx.mijoz.yashashShahri) return [askLang(ctx.mijoz)];
   const lang = ctx.mijoz.lang;
   return [
     { type: 'send', chatId: ctx.mijoz.telegramId, text: texts(lang).restarted, keyboard: mainKeyboard(lang) },
-    ...(ctx.mijoz.yashashShahri ? await welcome(ctx, lang) : [askShahar(ctx.mijoz.telegramId, lang)]),
+    ...(await welcome(ctx, lang)),
   ];
 }
 

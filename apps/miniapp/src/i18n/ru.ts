@@ -216,8 +216,6 @@ export const ru = {
   'kalk.oxirgi': 'Последний — {summa}',
   'kalk.kredit': 'Сумма кредита',
   'kalk.qoldiq': 'В рассрочку',
-  'kalk.ortiqcha': 'Переплата',
-  'kalk.umumiy': 'Общая сумма',
   'kalk.ustama': 'Наценка',
   'kalk.ustamaYoq': 'Без наценки',
   'kalk.yillikStavka': 'Годовая ставка',

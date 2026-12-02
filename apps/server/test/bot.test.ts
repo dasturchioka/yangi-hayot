@@ -75,16 +75,26 @@ describe('/start', () => {
     expect(rows).toEqual([{ shahar: 'navoiy', sabab: 'yashash' }]);
   });
 
-  it('asks «Qayerda turasiz?» on /start until it is answered; «Boshqa shahar» is an answer too', async () => {
+  it('until «Qayerda turasiz?» is answered, /start asks the language first again; «Boshqa shahar» is an answer too', async () => {
     await botEvent(t, aziz, { type: 'start' });
     await botEvent(t, aziz, { type: 'callback', data: 'lang:ru' });
 
     const [again] = sends(await botEvent(t, aziz, { type: 'start' }));
-    expect(again!.text).toBe('Где вы живёте?');
+    expect(labels(again!.buttons)).toEqual(['🇷🇺 Русский', "🇺🇿 O'zbekcha"]);
+    const ask = sends(await botEvent(t, aziz, { type: 'callback', data: 'lang:ru' })).at(-1)!;
+    expect(ask.text).toBe('Где вы живёте?');
 
     await botEvent(t, aziz, { type: 'callback', data: 'shahar:boshqa' });
     const [welcome] = sends(await botEvent(t, aziz, { type: 'start' }));
     expect(labels(welcome!.buttons)).toEqual(['📱 Открыть меню', '📅 Записаться на просмотр']);
+  });
+
+  it('asks the language before the city even when the language was set elsewhere (Mini App profile)', async () => {
+    await botEvent(t, aziz, { type: 'start' });
+    await t.db.query('UPDATE mijoz SET lang_chosen = true WHERE telegram_id = $1', [aziz.id]);
+
+    const [first] = sends(await botEvent(t, aziz, { type: 'start' }));
+    expect(labels(first!.buttons)).toEqual(['🇷🇺 Русский', "🇺🇿 O'zbekcha"]);
   });
 
   it('greets a returning Mijoz in the saved language without asking again', async () => {

@@ -29,7 +29,7 @@ Har bir Xonadon bo'sh, bron yoki sotilgan. Planirovkaning bo'sh / bron / sotilga
 _Avoid_: Svobodno, zanyato
 
 **Shaxmatka**:
-Blok bo'yicha «qavat × xonadon» jadvali: katak rangi = Xonadon holati, katakda xonalar va maydon (TZ UF-1).
+Blok bo'yicha «qavat × xonadon» jadvali: katak rangi = Xonadon holati, katakda xonalar va maydon (TZ UF-1). Mijoz talabi bilan Mini App'da ham, admin-panelda ham ko'rsatilmaydi (ADR 0004, 0005).
 _Avoid_: Shaxmatkа (kirill), chessboard
 
 **Planirovka holati**:

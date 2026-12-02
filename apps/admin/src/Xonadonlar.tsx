@@ -19,11 +19,9 @@ import '@yh/ui/select.css';
 import './xonadonlar.css';
 
 /**
- * «Xonadonlar» (UI kit, admin page 2; ADR 0003). One Blok at a time, one
- * qavat at a time (search and the holat filter look through the whole Blok).
- * The left column is the Blok's shaxmatka in miniature: every Xonadon a dot in
- * its holat colour, every row a qavat — it shows the state at a glance and
- * picks the qavat.
+ * «Xonadonlar» (UI kit, admin page 2; ADR 0003, 0005). One Blok at a time, one
+ * qavat at a time — or the whole Blok (search and the holat filter always look
+ * through the whole Blok). No shaxmatka: the qavat is picked in the toolbar.
  *
  * Menejer changes holat (one, or several ticked at once). Administrator also
  * adds, edits (qavat, raqam, Planirovka, narx) and removes Xonadonlar.
@@ -74,7 +72,8 @@ export function XonadonlarScreen({ admin, onImport }: { admin: AdminDto; onImpor
     if (blokId === null) return setData(null);
     const r = await adminApi<AdminBlokXonadonlarResponse>('GET', `/katalog/bloklar/${blokId}/xonadonlar`);
     setData(r);
-    setQavat((q) => (q !== null && r.xonadonlar.some((x) => x.qavat === q) ? q : (r.xonadonlar[0]?.qavat ?? null)));
+    // null = the whole Blok (the default); a qavat this Blok lacks falls back to it.
+    setQavat((q) => (q !== null && r.xonadonlar.some((x) => x.qavat === q) ? q : null));
   }, [blokId]);
 
   useEffect(() => {
@@ -124,7 +123,7 @@ export function XonadonlarScreen({ admin, onImport }: { admin: AdminDto; onImpor
   const rows = all.filter((x) =>
     izlash
       ? (!filtr || x.holat === filtr) && raqamMos(x.raqam, blokNomi, qidiruv)
-      : x.qavat === qavat,
+      : qavat === null || x.qavat === qavat,
   );
   const stats = loyihalar.find((l) => l.id === loyihaId);
   const ticked = rows.filter((x) => tanlangan.has(x.id));
@@ -240,6 +239,19 @@ export function XonadonlarScreen({ admin, onImport }: { admin: AdminDto; onImpor
             ]}
             onChange={setFiltr}
           />
+          {qavatlar.length > 0 && (
+            <Select
+              aria-label="Qavat"
+              className="xon-qavat"
+              value={qavat ?? ''}
+              disabled={izlash}
+              options={[
+                { value: '' as const, label: 'hammasi' },
+                ...qavatlar.map((q) => ({ value: q, label: `${q}-qavat`, textValue: String(q) })),
+              ]}
+              onChange={(q) => setQavat(q === '' ? null : q)}
+            />
+          )}
         </div>
 
         {loyiha && loyiha.bloklar.length === 0 && (
@@ -253,48 +265,6 @@ export function XonadonlarScreen({ admin, onImport }: { admin: AdminDto; onImpor
 
         {data && planirovkalar.length > 0 && (
           <div className="xon-body">
-            {qavatlar.length > 0 && (
-              <nav className="mini" aria-label="Qavatlar">
-                <p className="mini-title">Shaxmatka</p>
-                <p className="mini-legend" aria-hidden="true">
-                  {XONADON_HOLATLARI.map((h) => (
-                    <HolatDot key={h} holat={h} text />
-                  ))}
-                </p>
-                <ol>
-                  {qavatlar.map((q) => (
-                    <li key={q}>
-                      <button
-                        type="button"
-                        className={!izlash && q === qavat ? 'mini-row active' : 'mini-row'}
-                        aria-current={!izlash && q === qavat ? 'true' : undefined}
-                        tabIndex={-1}
-                        aria-label={`${q}-qavat: ${qavatXulosa(all.filter((x) => x.qavat === q))}`}
-                        onClick={() => {
-                          setQavat(q);
-                          setQidiruv('');
-                          setFiltr('');
-                        }}
-                      >
-                        <span className="mini-q">{q}</span>
-                        <span className="mini-cells">
-                          {all
-                            .filter((x) => x.qavat === q)
-                            .map((x) => (
-                              <span
-                                key={x.id}
-                                title={`${blokNomi}-${x.raqam} · ${XONADON_HOLATI_LABEL[x.holat]}`}
-                                className={`mini-cell ${x.holat}${filtr && x.holat !== filtr ? ' faded' : ''}`}
-                              />
-                            ))}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            )}
-
             <div className="xon-main">
               {ticked.length > 0 && (
                 <div className="bulk" role="region" aria-label="Tanlangan xonadonlar">
@@ -395,9 +365,9 @@ export function XonadonlarScreen({ admin, onImport }: { admin: AdminDto; onImpor
                     ? `${blokNomi} blok · ${rows.length} ta topildi`
                     : qavat !== null
                       ? `${blokNomi} blok, ${qavat}-qavat · ${rows.length} ta xonadon`
-                      : `${blokNomi} blok`}
+                      : `${blokNomi} blok · ${rows.length} ta xonadon`}
                 </span>
-                {qavatlar.length > 0 && !izlash && (
+                {qavatlar.length > 0 && !izlash && qavat !== null && (
                   <span className="pager">
                     <span className="muted">
                       {qavatlar[qavatlar.length - 1]}–{qavatlar[0]} qavat
@@ -467,9 +437,6 @@ export function XonadonlarScreen({ admin, onImport }: { admin: AdminDto; onImpor
   );
 }
 
-function qavatXulosa(xs: AdminXonadonDto[]): string {
-  return XONADON_HOLATLARI.map((h) => `${xs.filter((x) => x.holat === h).length} ${XONADON_HOLATI_LABEL[h].toLowerCase()}`).join(', ');
-}
 
 /** «12», «A-12» or «a12» finds A-12, A-120…: the raqam starts with what was typed (the Blok prefix is optional). */
 function raqamMos(raqam: number, blokNomi: string, q: string): boolean {
