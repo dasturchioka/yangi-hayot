@@ -19,7 +19,6 @@ import type {
   PlanirovkaResponse,
   XonadonResponse,
   SevimlilarResponse,
-  TaklifResponse,
   TaqqoslashKalit,
   TaqqoslashResponse,
   UlashishRequest,
@@ -130,6 +129,4 @@ export const api = {
   /** «Hisobni menejerga yuborish»: 400 = bad phone or input outside the settings, 429 = too many Arizalar. */
   kalkulyatorAriza: (body: KalkulyatorArizaRequest) => apiSend<ArizaCreatedResponse>('POST', '/kalkulyator/ariza', body),
   ulashish: (body: UlashishRequest) => apiSend<UlashishResponse>('POST', '/ulashish', body),
-  /** Personal «Do'stingni taklif qil» link + invited count; 503 = MINIAPP_LINK not set. Never cached. */
-  taklif: () => apiGet<TaklifResponse>('/taklif'),
 };

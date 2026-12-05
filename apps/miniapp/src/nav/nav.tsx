@@ -7,7 +7,6 @@ import {
   CalculatorIcon,
   CalendarIcon,
   ChevronRightIcon,
-  GiftIcon,
   HeartIcon,
   HomeIcon,
   InfoIcon,
@@ -151,7 +150,6 @@ export function BoshScreen() {
         <div className="tiles">
           <Tile route={{ name: 'sotibOlish' }} icon={<BookIcon />} title="kontent.sotibOlish" hint="kontent.sotibOlishHint" />
           <Tile route={{ name: 'bizHaqimizda' }} icon={<InfoIcon />} title="kontent.bizHaqimizda" hint="kontent.bizHaqimizdaHint" />
-          <Tile route={{ name: 'taklif' }} icon={<GiftIcon />} title="taklif.open" hint="taklif.openHint" />
           <Tile route={{ name: 'mening' }} icon={<ListIcon />} title="mening.title" hint="mening.hint" />
         </div>
       </section>
@@ -200,7 +198,6 @@ const TIL_NOMI = { uz: "O'zbekcha", ru: 'Русский' } as const;
 export function ProfilMenu() {
   const t = useT();
   const rows: { route: Route; icon: ReactNode; title: MessageKey }[] = [
-    { route: { name: 'taklif' }, icon: <GiftIcon />, title: 'taklif.open' },
     { route: { name: 'sotibOlish' }, icon: <BookIcon />, title: 'kontent.sotibOlish' },
     { route: { name: 'kalkulyator' }, icon: <CalculatorIcon />, title: 'kalk.open' },
     { route: { name: 'bizHaqimizda' }, icon: <InfoIcon />, title: 'kontent.bizHaqimizda' },

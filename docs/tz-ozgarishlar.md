@@ -165,3 +165,7 @@ Yangi Hayot amoCRM'dan voz kechdi, Bitimlar Reveo CRM'da. Qaror — ADR 0006, sp
 | UF-7, 4-b. | Bot voronkasi va hisobotlar avvalgidek faqat bot hodisalaridan. Reveo CRM ma'lumotidan sotuv KPI (bosqichlar bo'yicha son, `won`, «Bron») — keyingi alohida spec |
 | 10-bo'lim, test voronkasi | Dev sinov — Reveo bergan dev kalit bilan (`crm.dev.reveo.uz`); kalit kelguncha soxta Reveo CRM bilan |
 | 11-bo'lim, 2-material | Reveo CRM kaliti, 4 ta field, «Qayta murojaat» sozlamasi, voronka id'si, webhook — README, «Reveo CRM'ni ulash (egasi uchun)» |
+
+## «Do'stingni taklif qil» olib tashlandi (2026-12-05)
+
+UF-6 (Mini App ekrani, shaxsiy `taklif_<kod>` havola, admin «Takliflar», Ariza izohidagi «Taklif qilgan») kodda olib tashlandi. `taklif_<kod>` start-parametr endi oddiy parametr sifatida e'tiborsiz qoldiriladi. Baza ustunlari (`mijoz.taklif_kod`, `mijoz.taklif_qilgan_id`) bir reliz orqaga moslik uchun qoldirildi; keyingi migratsiyada o'chiriladi. TZ jadvalidagi 3A ekran 8 va UF-6 qatorlari shu sanadan bekor.

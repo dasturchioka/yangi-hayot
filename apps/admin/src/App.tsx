@@ -5,6 +5,7 @@ import { BitimlarScreen } from './Bitimlar';
 import { ROL_LABEL } from './format';
 import { CollapseIcon, ExpandIcon, LogoutIcon, MenuIcon, SectionIcon } from './icons';
 import { DashboardScreen } from './Dashboard';
+import { ErrorBoundary } from './ErrorBoundary';
 import { FoydalanuvchilarScreen } from './Foydalanuvchilar';
 import { ImportScreen } from './Import';
 import { JurnalScreen } from './Jurnal';
@@ -12,7 +13,6 @@ import { LoginScreen } from './Login';
 import { LoyihalarScreen } from './Loyihalar';
 import { MatnlarScreen } from './Matnlar';
 import { RassilkaScreen } from './Rassilka';
-import { TakliflarScreen } from './Takliflar';
 import { VoronkaScreen } from './Voronka';
 import { XonadonlarScreen } from './Xonadonlar';
 import { YozilishlarScreen } from './Yozilishlar';
@@ -45,7 +45,6 @@ const SECTIONS: Section[] = [
   { name: 'Bitimlar', slug: 'bitimlar', rollar: ['administrator', 'menejer'], render: (a) => <BitimlarScreen admin={a} /> },
   { name: 'Jurnal', slug: 'jurnal', rollar: ['administrator', 'menejer'], render: () => <JurnalScreen /> },
   { name: 'Rassilka', slug: 'rassilka', rollar: ['administrator'], render: () => <RassilkaScreen /> },
-  { name: 'Takliflar', slug: 'takliflar', rollar: ['administrator'], render: () => <TakliflarScreen /> },
   { name: 'Analitika', slug: 'analitika', rollar: ['administrator'], render: () => <VoronkaScreen /> },
   {
     name: 'Matnlar va sozlamalar',
@@ -155,7 +154,7 @@ export function App() {
       </nav>
       <main className="content" key={current.name}>
         {current.render ? (
-          current.render(admin, go)
+          <ErrorBoundary>{current.render(admin, go)}</ErrorBoundary>
         ) : (
           <div className="empty-panel">
             <p className="title">{current.name}</p>

@@ -12,7 +12,6 @@ import { getSetting } from '../settings/settings';
 import { alertCrmAuth, crmAuthWorks, toAdmins as sendToAdmins } from '../reveo/auth-alert';
 import { upsertDeal } from '../reveo/kesh';
 import { issiqMuddat, issiqVazifaniOl, issiqVazifaniQaytar, mijozDarajasi } from '../skoring/skoring';
-import { taklifQilganLines } from '../taklif/taklif';
 import { knownPhone } from './legacy';
 import { arizaNote, type ArizaKontekst } from './note';
 import { ARIZA_TURI, TASK_TEXT } from './turlar';
@@ -156,8 +155,6 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
       const manba = input.manba ?? m.last_source;
       const izoh = [
         ...(manba === SHARED_MANBA ? await sharerLines(db, input.telegramId) : []),
-        // #19: the inviter stays on every Ariza of an invited Mijoz, whatever the later Manba.
-        ...(await taklifQilganLines(db, input.telegramId)),
         ...(input.izoh ?? []),
       ];
       const phone = input.phone ?? (await knownPhone(db, input.telegramId));

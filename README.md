@@ -66,7 +66,7 @@ Asosiy seam — server HTTP API (`app.inject`), haqiqiy baza, Reveo CRM/Messenge
 | `postgres` | PostgreSQL 17, ma'lumotlar `pgdata` volume'da |
 | `server` | API (`node dist/main.js`); start'da migratsiyalar; kunlik zaxira `deploy/backups/`ga; yuklangan videolar `deploy/media/`da (zaxiraga kirmaydi — alohida saqlang) |
 | `bot` | Telegram-bot (long polling); `bot` profili bilan yoqiladi |
-| `web` | nginx: Mini App va admin-panel statikasi (`admin.` bilan boshlanuvchi Host → admin), `/api`, `/admin/api`, `/ai`, `/internal`, `/health` → `server`. `127.0.0.1:4380`da tinglaydi; TLS — tashqi nginx'da (video yuklash uchun tashqi nginx'da ham `client_max_body_size 210m`) |
+| `web` | nginx: Mini App va admin-panel statikasi (`admin.` bilan boshlanuvchi Host → admin), `/api`, `/ai`, `/health`, `/webhooks` → `server` (`/admin/api` — faqat `admin.` host'da; `/internal` proksilanmaydi, bot serverga to'g'ridan-to'g'ri boradi). `127.0.0.1:4380`da tinglaydi; TLS — tashqi nginx'da (video yuklash uchun tashqi nginx'da ham `client_max_body_size 210m`) |
 
 Env fayllar (`deploy/` ichida, git'ga qo'shilmaydi, sirlar faqat serverda):
 

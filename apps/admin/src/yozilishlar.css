@@ -21,18 +21,48 @@
 .yz-periods .tabs {
   min-width: 0;
 }
+.yz-periods .tabs {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--yh-ink) 16%, transparent);
+  border-radius: 14px;
+  background: var(--yh-surface);
+}
 .yz-periods .tab {
   font: var(--yh-label);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  border-radius: 12px;
+  min-height: 34px;
+  border-radius: 11px;
+  color: var(--yh-ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms var(--yh-ease-out), color 150ms var(--yh-ease-out);
+}
+.yz-periods .tab:not(.active):hover {
+  background: var(--yh-bg);
+  color: var(--yh-ink);
 }
 .yz-periods .tab.active {
   background: var(--yh-primary);
   color: var(--yh-on-primary);
   box-shadow: none;
 }
-.yz-date,
+/* The picker's wrapper carries no frame: its trigger button is the one bordered control. */
+.yz-date {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.yz-date .yh-date-trigger {
+  min-height: 40px;
+  border: 1px solid color-mix(in srgb, var(--yh-ink) 16%, transparent);
+  border-radius: 14px;
+  background: var(--yh-surface);
+  font: var(--yh-body);
+  color: var(--yh-ink);
+}
 .yz-add input {
   font: var(--yh-body);
   color: var(--yh-ink);

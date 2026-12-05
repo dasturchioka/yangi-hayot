@@ -30,7 +30,6 @@ import {
   TramFront,
   Trees,
   User,
-  UserPlus,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -60,7 +59,6 @@ export const PhotoIcon = icon(Images);
 export const ShareIcon = icon(Share);
 export const BookIcon = icon(BookOpen);
 export const InfoIcon = icon(Info);
-export const GiftIcon = icon(UserPlus);
 export const ListIcon = icon(ClipboardList);
 export const ChevronRightIcon = icon(ChevronRight, 20);
 export const ChevronDownIcon = icon(ChevronDown, 20);

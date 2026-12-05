@@ -128,16 +128,28 @@ export function ImportScreen() {
 
       <section className="card import-setup">
         <div className="import-shablon">
-          <h2 className="title">Shablon</h2>
-          <p className="muted small">
-            Har qator — bitta Xonadon. Ustunlar: {USTUNLAR.join(', ')}. Shablonda{' '}
-            {loyiha ? `«${loyiha.nomi}»ning` : 'Loyihaning'} hozirgi Xonadonlari bor: holat va narxni o'zgartiring, yangi
-            qatorlar qo'shing va faylni qayta yuklang.
+          <h2 className="title">Uch qadamda import</h2>
+          <ol className="import-steps">
+            <li>
+              <b>Shablonni oling.</b> Unda {loyiha ? `«${loyiha.nomi}»ning` : 'loyihaning'} hozirgi Xonadonlari tayyor
+              turibdi.
+            </li>
+            <li>
+              <b>Excel'da o'zgartiring.</b> Narx yoki holatni tuzating, yangi xonadon kerak bo'lsa qator qo'shing.
+            </li>
+            <li>
+              <b>Faylni tashlang.</b> Avval hammasini tekshiramiz, siz tasdiqlamaguncha hech narsa o'zgarmaydi.
+            </li>
+          </ol>
+          <p className="import-tip small">
+            <b>Bilib qo'ying:</b> har qator — bitta Xonadon, u Blok + qavat + raqam bo'yicha topiladi. Faylda
+            yo'q Xonadon o'chmaydi. Yangi Planirovka kerak bo'lsa, o'zimiz yaratamiz.
           </p>
-          <p className="muted small">
-            Xonadon Blok, qavat va raqam bo'yicha topiladi. Planirovka Blokdagi xonalar, maydon va nomi bo'yicha; yo'q
-            bo'lsa yaratiladi. Faylda yo'q Xonadonlar o'chirilmaydi.
-          </p>
+          <div className="import-cols" aria-label="Shablon ustunlari">
+            {USTUNLAR.map((u) => (
+              <code key={u}>{u}</code>
+            ))}
+          </div>
           <a
             className="button"
             href={loyihaId === null ? undefined : `/admin/api/katalog/loyihalar/${loyihaId}/import/shablon.xlsx`}

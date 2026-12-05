@@ -1,6 +1,6 @@
-import type { DashboardResponse, Ekran, Shahar } from '@yh/shared';
+import { KIRGANLAR_ORALIQLAR, type DashboardResponse, type Ekran, type KirganlarResponse, type Shahar } from '@yh/shared';
 import type pg from 'pg';
-import { tashkentInstant } from '../clock';
+import { addDays, tashkentInstant } from '../clock';
 
 /**
  * Dashboard (mijoz tuzatishlari 2026-11-30, 12-band): read side over
@@ -78,6 +78,50 @@ async function yangi(db: pg.Pool, oy: string): Promise<number> {
     [c.danAt, c.gachaAt],
   );
   return Number(rows[0]!.n);
+}
+
+/**
+ * «Kirgan Mijozlar»: who came (opened the Mini App or pressed /start) in the
+ * 30 Tashkent days ending `bugun` (or the end of month `oy`), per day and for
+ * the 1/5/10/30-day windows. A Mijoz counts once per window, however often they came.
+ */
+export async function kirganlar(db: pg.Pool, bugun: string, oy?: string): Promise<KirganlarResponse> {
+  // The current month ends today; a past month, on its last day; a future month is clamped to today.
+  const oyOxiri = oy ? addDays(`${keyingiOy(oy)}-01`, -1) : bugun;
+  const tugash = oyOxiri < bugun ? oyOxiri : bugun;
+  return kirganlarTugash(db, tugash);
+}
+
+async function kirganlarTugash(db: pg.Pool, bugun: string): Promise<KirganlarResponse> {
+  const KUN = Math.max(...KIRGANLAR_ORALIQLAR);
+  const boshi = addDays(bugun, -(KUN - 1));
+  const { rows } = await db.query<{ mijoz_id: string; sana: string }>(
+    `SELECT mijoz_id::text, sana::text FROM mini_app_kirish WHERE sana >= $1::date AND sana <= $2::date
+     UNION
+     SELECT mijoz_id::text, (at AT TIME ZONE 'Asia/Tashkent')::date::text FROM hodisa
+      WHERE tur = 'bot_kirdi' AND at >= $3 AND at < $4`,
+    [boshi, bugun, tashkentInstant(boshi, '00:00'), tashkentInstant(addDays(bugun, 1), '00:00')],
+  );
+  const kunMijozlar = new Map<string, Set<string>>();
+  for (const r of rows) {
+    const set = kunMijozlar.get(r.sana) ?? new Set<string>();
+    set.add(r.mijoz_id);
+    kunMijozlar.set(r.sana, set);
+  }
+  const korilgan = new Set<string>();
+  const kunlar: KirganlarResponse['kunlar'] = [];
+  for (let i = 0; i < KUN; i++) {
+    const sana = addDays(boshi, i);
+    const bugunKirgan = kunMijozlar.get(sana) ?? new Set<string>();
+    for (const id of bugunKirgan) korilgan.add(id);
+    kunlar.push({ sana, kunlik: bugunKirgan.size, jamlangan: korilgan.size });
+  }
+  const oraliqlar = KIRGANLAR_ORALIQLAR.map((kun) => {
+    const window = new Set<string>();
+    for (let i = 0; i < kun; i++) for (const id of kunMijozlar.get(addDays(bugun, -i)) ?? []) window.add(id);
+    return { kun, soni: window.size };
+  });
+  return { tugash: bugun, oraliqlar, kunlar };
 }
 
 export async function dashboard(db: pg.Pool, oy: string): Promise<DashboardResponse> {

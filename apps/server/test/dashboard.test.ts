@@ -1,4 +1,4 @@
-import type { DashboardResponse } from '@yh/shared';
+import type { DashboardResponse, KirganlarResponse } from '@yh/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adminLogin } from './support/admin';
 import { botEvent } from './support/bot';
@@ -79,5 +79,70 @@ describe('Dashboard', () => {
 
     const menejer = await adminLogin(t, 'menejer');
     expect((await t.app.inject({ method: 'GET', url: '/admin/api/dashboard', headers: menejer })).statusCode).toBe(403);
+  });
+
+  it('counts the Mijozlar who came in the last 1/5/10/30 days, each once per window', async () => {
+    t.clock.set(new Date('2026-10-06T07:00:00Z'));
+    await miniApp(mijoz(9)); // 30 days before 5 Nov is 7 Oct: this day is outside
+    t.clock.set(new Date('2026-10-20T07:00:00Z'));
+    await miniApp(mijoz(1));
+    await botEvent(t, mijoz(2), { type: 'start' });
+    t.clock.set(new Date('2026-10-30T07:00:00Z'));
+    await miniApp(mijoz(1));
+    t.clock.set(new Date('2026-11-01T07:00:00Z'));
+    await miniApp(mijoz(3));
+    t.clock.set(new Date('2026-11-03T07:00:00Z'));
+    await miniApp(mijoz(4));
+    t.clock.set(new Date('2026-11-05T07:00:00Z'));
+    await miniApp(mijoz(1));
+    await miniApp(mijoz(1));
+    await botEvent(t, mijoz(5), { type: 'start' });
+
+    const headers = await adminLogin(t, 'administrator');
+    const res = await t.app.inject({ method: 'GET', url: '/admin/api/dashboard/kirganlar', headers });
+    expect(res.statusCode).toBe(200);
+    const d: KirganlarResponse = res.json();
+
+    expect(d.oraliqlar).toEqual([
+      { kun: 1, soni: 2 }, // today: 1, 5
+      { kun: 5, soni: 4 }, // 1–5 Nov: 3, 4, 1, 5
+      { kun: 10, soni: 4 }, // 27 Oct – 5 Nov: 1 is counted once
+      { kun: 30, soni: 5 }, // 7 Oct – 5 Nov: 1, 2, 3, 4, 5 (9 is outside)
+    ]);
+    expect(d.kunlar).toHaveLength(30);
+    expect(d.kunlar[0]).toEqual({ sana: '2026-10-07', kunlik: 0, jamlangan: 0 });
+    expect(d.kunlar.at(-1)).toEqual({ sana: '2026-11-05', kunlik: 2, jamlangan: 5 });
+    const nonzero = d.kunlar.filter((k) => k.kunlik > 0).map((k) => [k.sana, k.kunlik, k.jamlangan]);
+    expect(nonzero).toEqual([
+      ['2026-10-20', 2, 2],
+      ['2026-10-30', 1, 2],
+      ['2026-11-01', 1, 3],
+      ['2026-11-03', 1, 4],
+      ['2026-11-05', 2, 5],
+    ]);
+
+    expect(d.tugash).toBe('2026-11-05');
+
+    // A past month: the windows end on its last day, so the numbers differ from «today».
+    const past: KirganlarResponse = (
+      await t.app.inject({ method: 'GET', url: '/admin/api/dashboard/kirganlar?oy=2026-10', headers })
+    ).json();
+    expect(past.tugash).toBe('2026-10-31');
+    expect(past.oraliqlar).toEqual([
+      { kun: 1, soni: 0 }, // 31 Oct: nobody
+      { kun: 5, soni: 1 }, // 27–31 Oct: 1 (30 Oct)
+      { kun: 10, soni: 1 }, // 22–31 Oct: 1
+      { kun: 30, soni: 3 }, // 2–31 Oct: 9 (6 Oct), 1, 2
+    ]);
+    expect(past.kunlar.at(-1)).toEqual({ sana: '2026-10-31', kunlik: 0, jamlangan: 3 });
+
+    // The current and a future month end today; a malformed month is refused.
+    const get = (oy: string) => t.app.inject({ method: 'GET', url: `/admin/api/dashboard/kirganlar?oy=${oy}`, headers });
+    expect(((await get('2026-11')).json() as KirganlarResponse).tugash).toBe('2026-11-05');
+    expect(((await get('2027-03')).json() as KirganlarResponse).tugash).toBe('2026-11-05');
+    expect((await get('2026-13')).statusCode).toBe(400);
+
+    const menejer = await adminLogin(t, 'menejer');
+    expect((await t.app.inject({ method: 'GET', url: '/admin/api/dashboard/kirganlar', headers: menejer })).statusCode).toBe(403);
   });
 });

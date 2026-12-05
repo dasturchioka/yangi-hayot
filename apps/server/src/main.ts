@@ -15,6 +15,10 @@ import { createBackups, pgDumper, startBackupSchedule } from './zaxira/zaxira';
 
 const config = loadConfig(process.env);
 const db = new pg.Pool({ connectionString: config.databaseUrl });
+// An idle client can fail (Postgres restart, network drop). Without a listener Node treats the
+// emitted 'error' as uncaught and kills the process; the pool replaces the broken client itself.
+db.on('error', (err) => console.error('pg pool: idle client error', err));
+process.on('unhandledRejection', (reason) => console.error('unhandled rejection', reason));
 await migrate(db);
 await seedSettings(db, config.seed, systemClock.now());
 

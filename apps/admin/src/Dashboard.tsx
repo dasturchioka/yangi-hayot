@@ -1,7 +1,9 @@
 import type { DashboardResponse, Ekran } from '@yh/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, errorText } from './api';
+import { ErrorBoundary } from './ErrorBoundary';
 import { bugunSana } from './format';
+import { KirganlarCard } from './Kirganlar';
 import './voronka.css';
 import './dashboard.css';
 
@@ -46,7 +48,6 @@ const EKRAN_NOMI: Record<Ekran, string> = {
   kalkulyator: 'Kalkulyator',
   sotibOlish: 'Qanday sotib olish',
   bizHaqimizda: 'Biz haqimizda',
-  taklif: 'Do‘stingni taklif qil',
   ariza: 'Ariza qoldirish',
   yozilish: 'Ko‘rishga yozilish',
   yozilishKorish: 'Yozilishni ko‘rish',
@@ -106,9 +107,12 @@ export function DashboardScreen() {
       {data && (
         <div className={loading ? 'vr-body is-loading' : 'vr-body'} aria-busy={loading}>
           <div className="db-tiles">
-            <Tile title="Kirgan foydalanuvchilar" hint="Mini App’ni ochgan yoki botda /start bosgan" qiymat={data.foydalanuvchilar} oldingiOy={data.oldingiOy} />
+            <Tile title="Kirgan Mijozlar (oy)" hint="Mini App’ni ochgan yoki botda /start bosgan" qiymat={data.foydalanuvchilar} oldingiOy={data.oldingiOy} />
             <Tile title="Yangi Mijozlar" hint="Birinchi marta kelganlar" qiymat={data.yangi} oldingiOy={data.oldingiOy} />
           </div>
+          <ErrorBoundary compact>
+            <KirganlarCard oy={oy} />
+          </ErrorBoundary>
           <Loyihalar data={data} />
           <Ekranlar data={data} />
         </div>
