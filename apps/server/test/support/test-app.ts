@@ -55,8 +55,9 @@ export interface TestApp {
 /**
  * Builds the real HTTP app on a fresh, migrated PostgreSQL database with fake
  * adapters (CRM, Reveo CRM, Messenger) and a fake clock. Call `close()` in afterEach/afterAll.
+ * `reveo` overrides TEST_REVEO_SETTINGS (e.g. unset field ids).
  */
-export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp> {
+export async function createTestApp(opts: { now?: Date; reveo?: Partial<ReveoSettings> } = {}): Promise<TestApp> {
   const adminUrl = inject('pgAdminUrl');
   const dbName = `t_${randomUUID().replaceAll('-', '')}`;
 
@@ -79,7 +80,7 @@ export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp>
         aiApiKey: TEST_AI_API_KEY,
         miniAppLink: TEST_MINIAPP_LINK,
         mediaDir,
-        reveo: TEST_REVEO_SETTINGS,
+        reveo: { ...TEST_REVEO_SETTINGS, ...opts.reveo },
       },
       db,
       clock,

@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CrmUnavailableError } from '../src/adapters/reveo/errors';
+import { FAKE_REVEO } from '../src/adapters/reveo/fake-reveo-crm';
 import { importLegacyBot } from '../src/kochirish/bot-import';
 import { setSetting } from '../src/settings/settings';
 import { botEvent } from './support/bot';
 import { blok, seedLoyiha } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar, leadlar, vazifalar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const aziz = { id: 700000001, first_name: 'Aziz', last_name: 'Karimov', username: 'aziz_k', language_code: 'uz' };
+const DIRECT = "Telegram (to'g'ridan-to'g'ri)";
+const F = FAKE_REVEO.fields;
 
 let t: TestApp;
 beforeEach(async () => {
@@ -24,106 +29,180 @@ function postAriza(payload: Record<string, unknown>, user: TelegramTestUser = az
   return t.app.inject({ method: 'POST', url: '/api/arizalar', headers: auth(user, startParam), payload });
 }
 
-describe('Ariza formasi → amoCRM', () => {
-  it('creates a contact, a Bitim in the bot pipeline, tags, a note and a call task', async () => {
+describe('Ariza formasi → Reveo CRM (POST /leads)', () => {
+  it('sends one lead with the note as comment, the fields and the Manba; a new Bitim gets a call task', async () => {
     const res = await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
 
     expect(res.statusCode).toBe(201);
-    expect(t.crm.contacts).toEqual([
-      { id: expect.any(String), name: 'Aziz', phone: '+998901234567', telegramId: '700000001' },
+    const id = res.json().id as number;
+    expect(leadlar(t.reveo)).toEqual([
+      {
+        name: 'Aziz',
+        phone: '+998901234567',
+        title: 'Aziz — Telegram bot',
+        comment: expect.any(String),
+        pipelineId: FAKE_REVEO.pipelineId,
+        externalId: `ariza-${id}`,
+        utm: { source: DIRECT },
+        fields: {
+          [F.daraja]: 'sovuq', // Daraja (#18)
+          [F.arizaTuri]: 'Ariza formasi',
+          [F.manba]: DIRECT,
+          [F.telegram]: '@aziz_k · tg://user?id=700000001',
+        },
+      },
     ]);
-    expect(t.crm.bitimlar).toHaveLength(1);
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.contactId).toBe(t.crm.contacts[0]!.id);
-    expect(bitim.tags).toEqual(['bot_form', "Telegram (to'g'ridan-to'g'ri)", 'sovuq']); // + Daraja (#18)
-    expect(bitim.manba).toBe("Telegram (to'g'ridan-to'g'ri)");
-    expect(bitim.notes).toHaveLength(1);
-    expect(bitim.notes[0]).toContain('+998901234567');
-    expect(bitim.notes[0]).toContain('Til: UZ');
-    expect(t.crm.tasks).toEqual([
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(bitim).toMatchObject({
+      pipelineId: FAKE_REVEO.pipelineId,
+      inbox: true,
+      title: 'Aziz — Telegram bot',
+      externalId: `ariza-${id}`,
+      utm: { source: DIRECT },
+      contact: { name: 'Aziz', phones: ['+998901234567'] },
+      fields: { [F.daraja]: 'sovuq', [F.arizaTuri]: 'Ariza formasi', [F.manba]: DIRECT },
+    });
+    expect(bitim!.notes).toHaveLength(1);
+    expect(bitim!.notes[0]).toContain('Telefon: +998901234567');
+    expect(bitim!.notes[0]).toContain('Telegram: @aziz_k · ID 700000001');
+    expect(bitim!.notes[0]).toContain('Til: UZ');
+    expect(bitim!.tasks).toEqual([
       expect.objectContaining({
-        bitimId: bitim.id,
-        kind: 'call',
-        // Monday 10:00 Tashkent + 15 min
-        dueAt: new Date('2026-11-23T05:15:00Z'),
-        closed: false,
+        text: "Qo'ng'iroq qilish: Ariza formasi — Aziz, +998901234567",
+        type: 'call',
+        dueAt: '2026-11-23T05:15:00.000Z', // Monday 10:00 Tashkent + 15 min
+        assigneeId: null,
+        doneAt: null,
+        ref: `ariza-${id}`,
       }),
     ]);
+    // Reveo robots assign the Bitim; a call task sends no type (Reveo's default is `call`).
+    const [, task] = t.reveo.callsOf('createTask')[0]!;
+    expect(task).not.toHaveProperty('assigneeId');
+    expect(task).not.toHaveProperty('type');
+    expect(await t.app.arizalar.crmIds(id)).toEqual({ bitimId: bitim!.id, leadStatus: 'created', status: 'sent' });
+  });
+
+  it('writes the Bitim and its contact into the cache and links the contact to the Ariza', async () => {
+    const { id } = (await postAriza({ name: 'Aziz', phone: '90 123 45 67' })).json();
+    const [bitim] = bitimlar(t.reveo);
+
+    const deal = await t.db.query('SELECT id, stage_id, stage_kind, title, contact_id, fields FROM reveo_deal');
+    expect(deal.rows).toEqual([
+      {
+        id: bitim!.id,
+        stage_id: FAKE_REVEO.stages.yangi,
+        stage_kind: 'open',
+        title: 'Aziz — Telegram bot',
+        contact_id: bitim!.contact!.id,
+        fields: expect.objectContaining({ [F.daraja]: 'sovuq' }),
+      },
+    ]);
+    const contact = await t.db.query('SELECT id, name, phones FROM reveo_contact');
+    expect(contact.rows).toEqual([{ id: bitim!.contact!.id, name: 'Aziz', phones: ['+998901234567'] }]);
+    const ariza = await t.db.query('SELECT crm_contact_id FROM ariza WHERE id = $1', [id]);
+    expect(ariza.rows[0].crm_contact_id).toMatch(/^ct_/);
+    expect(ariza.rows[0].crm_contact_id).toBe(bitim!.contact!.id);
+  });
+
+  it('sends only the fields whose id is set', async () => {
+    await t.close();
+    t = await createTestApp({ reveo: { fields: { daraja: F.daraja } } });
+
+    await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
+
+    expect(leadlar(t.reveo)[0]!.fields).toEqual({ [F.daraja]: 'sovuq' });
+
+    await t.close();
+    t = await createTestApp({ reveo: { fields: {} } });
+    await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
+    expect(leadlar(t.reveo)[0]).not.toHaveProperty('fields');
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+  });
+
+  it('rejects an unknown Loyiha or Planirovka, a bad phone and an empty name', async () => {
+    expect((await postAriza({ name: 'Aziz', phone: '901234567', loyihaId: 999999 })).statusCode).toBe(400);
+    expect((await postAriza({ name: 'Aziz', phone: '901234567', planirovkaId: 999999 })).statusCode).toBe(400);
+    expect((await postAriza({ name: 'Aziz', phone: '12345' })).statusCode).toBe(400);
+    expect((await postAriza({ name: ' ', phone: '901234567' })).statusCode).toBe(400);
+    expect(t.reveo.calls).toEqual([]);
   });
 });
 
-describe('one Mijoz = one contact, at most one open Bitim', () => {
-  it('adds a repeat Ariza to the open Bitim instead of creating new ones', async () => {
+describe('one Mijoz = at most one open Bitim (Reveo CRM joins by phone)', () => {
+  it('a Mijoz with an open Bitim in Reveo CRM: the Ariza joins it, the note lands there, the Daraja field is written', async () => {
+    const contact = t.reveo.addContact({ name: 'Aziz aka', phones: ['+998901234567'] });
+    const eski = t.reveo.addDeal({ title: 'Eski bitim', contactId: contact.id, stageId: FAKE_REVEO.stages.boglanildi });
+
+    const res = await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
+
+    expect(res.statusCode).toBe(201);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim).toMatchObject({ id: eski.id, title: 'Eski bitim', fields: { [F.daraja]: 'sovuq' } });
+    expect(bitim!.notes).toHaveLength(1);
+    expect(bitim!.notes[0]).toContain('Ariza: Ariza formasi');
+    expect(bitim!.tasks).toEqual([expect.objectContaining({ text: expect.stringContaining('Ariza formasi') })]);
+    expect(await t.app.arizalar.crmIds(res.json().id)).toEqual({ bitimId: eski.id, leadStatus: 'joined', status: 'sent' });
+    const ariza = await t.db.query('SELECT crm_contact_id FROM ariza WHERE id = $1', [res.json().id]);
+    expect(ariza.rows[0].crm_contact_id).toBe(contact.id);
+  });
+
+  it('a repeat Ariza joins the open Bitim the first one opened', async () => {
     const { bloklar } = await seedLoyiha(t.db, { bloklar: [blok('A', [{}, { xonalar: 3, maydon: 80 }])] });
     const [p1, p2] = bloklar[0]!.planirovkalar;
 
     expect((await postAriza({ name: 'Aziz', phone: '+998 90 123-45-67', planirovkaId: p1!.id })).statusCode).toBe(201);
+    // Same minute: the same call task (text and time) — Reveo CRM answers `existing`, one call is enough.
     expect((await postAriza({ name: 'Aziz', phone: '901234567', planirovkaId: p2!.id })).statusCode).toBe(201);
+    t.clock.advance({ minutes: 20 });
+    expect((await postAriza({ name: 'Aziz', phone: '901234567' })).statusCode).toBe(201);
 
-    expect(t.crm.contacts).toHaveLength(1);
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.notes).toHaveLength(2);
-    expect(t.crm.tasks).toHaveLength(2);
+    expect(t.reveo.contacts()).toHaveLength(1);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(bitimlar(t.reveo)[0]!.notes).toHaveLength(3);
+    expect(vazifalar(t.reveo).map((x) => x.dueAt)).toEqual(['2026-11-23T05:15:00.000Z', '2026-11-23T05:35:00.000Z']);
   });
 
-  it('finds an existing contact by phone first', async () => {
-    const existing = await t.crm.createContact({ name: 'Aziz aka', phone: '+998901234567' });
-
+  it('a new Bitim when the earlier one was closed', async () => {
     await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
-
-    expect(t.crm.contacts).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.contactId).toBe(existing.id);
-  });
-
-  it('then by Telegram ID', async () => {
-    const existing = await t.crm.createContact({ name: 'Aziz', telegramId: '700000001' });
-
-    await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
-
-    expect(t.crm.contacts).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.contactId).toBe(existing.id);
-    expect(t.crm.callsOf('findContact')).toEqual([[{ phone: '+998901234567' }], [{ telegramId: '700000001' }]]);
-  });
-
-  it('opens a new Bitim when the earlier one was closed', async () => {
-    await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
-    t.crm.bitimlar[0]!.open = false;
+    t.reveo.moveDeal(bitimlar(t.reveo)[0]!.id, FAKE_REVEO.stages.sotildi);
     t.clock.advance({ minutes: 30 });
 
     await postAriza({ name: 'Aziz', phone: '90 123 45 67' });
 
-    expect(t.crm.contacts).toHaveLength(1);
-    expect(t.crm.bitimlar).toHaveLength(2);
+    expect(t.reveo.contacts()).toHaveLength(1);
+    expect(bitimlar(t.reveo)).toHaveLength(2);
   });
 
   it('two Arizalar at the same moment still make one Bitim', async () => {
+    const { id: loyihaId } = await seedLoyiha(t.db, { nomi: 'Sayhun' });
     const [a, b] = await Promise.all([
       postAriza({ name: 'Aziz', phone: '90 123 45 67' }),
-      postAriza({ name: 'Aziz', phone: '90 123 45 68' }),
+      postAriza({ name: 'Aziz', phone: '90 123 45 67', loyihaId }),
     ]);
 
     expect([a.statusCode, b.statusCode]).toEqual([201, 201]);
-    expect(t.crm.bitimlar).toHaveLength(1);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
   });
 });
 
-describe("note, mas'ul, Manba", () => {
-  it("writes Loyiha, Blok, Planirovka and both Manbalar; the new Bitim goes to the Loyiha mas'ul", async () => {
-    const { id: loyihaId, bloklar } = await seedLoyiha(t.db, {
+describe('note and Manba', () => {
+  it('writes Loyiha, Blok, Planirovka and both Manbalar; the Manba goes as utm.source and the Manba field', async () => {
+    const { bloklar } = await seedLoyiha(t.db, {
       nomi: 'Jozibali Maskan',
       bloklar: [blok('B', [{ xonalar: 2, maydon: 54.5, boshlangichNarx: 455_500_000 }])],
     });
-    await t.db.query(`UPDATE loyiha SET crm_responsible_id = '4242' WHERE id = $1`, [loyihaId]);
     await t.app.inject({ method: 'GET', url: '/api/me', headers: auth(aziz, 'src_facebook') });
 
     await postAriza({ name: 'Aziz', phone: '901234567', planirovkaId: bloklar[0]!.planirovkalar[0]!.id }, aziz, 'src_insta');
 
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.responsibleUserId).toBe('4242');
-    expect(t.crm.tasks[0]!.responsibleUserId).toBe('4242');
-    expect(bitim.tags).toEqual(['bot_form', 'insta', 'sovuq']);
-    expect(bitim.manba).toBe('insta');
-    const note = bitim.notes[0]!;
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim!.title).toBe('Aziz — Jozibali Maskan');
+    expect(bitim!.utm).toEqual({ source: 'insta' });
+    expect(bitim!.fields[F.manba]).toBe('insta');
+    const note = bitim!.notes[0]!;
     expect(note).toContain('Loyiha: Jozibali Maskan');
     expect(note).toContain('Blok: B');
     expect(note).toContain("Planirovka: 2 xonali, 54,5 m², 455 500 000 so'mdan");
@@ -140,18 +219,18 @@ describe("note, mas'ul, Manba", () => {
     await postAriza({ name: 'Aziz', phone: '901234567', planirovkaId: bloklar[0]!.planirovkalar[0]!.id });
     await postAriza({ name: 'Aziz', phone: '901234567', loyihaId });
 
-    const [withPlan, withLoyiha] = t.crm.bitimlar[0]!.notes;
+    const [withPlan, withLoyiha] = bitimlar(t.reveo)[0]!.notes;
     expect(withPlan).toContain("Planirovka: 1 xonali, 32 m², Narx so'rov bo'yicha");
     expect(withLoyiha).toContain('Loyiha: Sayhun');
     expect(withLoyiha).not.toContain('Planirovka:');
   });
 
-  it('rejects an unknown Loyiha or Planirovka, a bad phone and an empty name', async () => {
-    expect((await postAriza({ name: 'Aziz', phone: '901234567', loyihaId: 999999 })).statusCode).toBe(400);
-    expect((await postAriza({ name: 'Aziz', phone: '901234567', planirovkaId: 999999 })).statusCode).toBe(400);
-    expect((await postAriza({ name: 'Aziz', phone: '12345' })).statusCode).toBe(400);
-    expect((await postAriza({ name: ' ', phone: '901234567' })).statusCode).toBe(400);
-    expect(t.crm.calls).toEqual([]);
+  it('a Mijoz without a username: the Telegram field is the link alone', async () => {
+    const bobur = { id: 700000009, first_name: 'Bobur', language_code: 'uz' };
+    await postAriza({ name: 'Bobur', phone: '931112233' }, bobur);
+
+    expect(bitimlar(t.reveo)[0]!.fields[F.telegram]).toBe('tg://user?id=700000009');
+    expect(bitimlar(t.reveo)[0]!.notes[0]).toContain('Telegram: ID 700000009');
   });
 });
 
@@ -159,13 +238,13 @@ describe('task deadline: 15 minutes of working time', () => {
   it('moves past the end of the working day to the next morning', async () => {
     t.clock.set(new Date('2026-11-23T13:55:00Z')); // Mon 18:55 Tashkent
     await postAriza({ name: 'Aziz', phone: '901234567' });
-    expect(t.crm.tasks[0]!.dueAt).toEqual(new Date('2026-11-24T04:10:00Z')); // Tue 9:10
+    expect(vazifalar(t.reveo)[0]!.dueAt).toBe('2026-11-24T04:10:00.000Z'); // Tue 9:10
   });
 
   it('skips Sunday', async () => {
     t.clock.set(new Date('2026-11-28T15:00:00Z')); // Sat 20:00
     await postAriza({ name: 'Aziz', phone: '901234567' });
-    expect(t.crm.tasks[0]!.dueAt).toEqual(new Date('2026-11-30T04:15:00Z')); // Mon 9:15
+    expect(vazifalar(t.reveo)[0]!.dueAt).toBe('2026-11-30T04:15:00.000Z'); // Mon 9:15
   });
 
   it('takes the minutes and the working hours from settings', async () => {
@@ -176,7 +255,7 @@ describe('task deadline: 15 minutes of working time', () => {
       t.clock.now(),
     );
     await postAriza({ name: 'Aziz', phone: '901234567' });
-    expect(t.crm.tasks[0]!.dueAt).toEqual(new Date('2026-11-23T05:30:00Z'));
+    expect(vazifalar(t.reveo)[0]!.dueAt).toBe('2026-11-23T05:30:00.000Z');
   });
 });
 
@@ -197,14 +276,14 @@ async function retryFor(minutes: number) {
   }
 }
 
-describe('amoCRM is down', () => {
+describe('Reveo CRM is down', () => {
   beforeEach(async () => {
     await setSetting(t.db, 'managersGroupId', GROUP, t.clock.now());
     await setSetting(t.db, 'admins', [ADMIN], t.clock.now());
   });
 
-  it('accepts the Ariza, tells the managers group, and delivers it once amoCRM is back', async () => {
-    t.crm.fail('unavailable');
+  it('accepts the Ariza, tells the managers group, and delivers it once Reveo CRM is back', async () => {
+    t.reveo.fail('unavailable');
 
     const res = await postAriza({ name: 'Aziz', phone: '901234567' });
 
@@ -212,27 +291,27 @@ describe('amoCRM is down', () => {
     expect((await myArizalar()).arizalar).toEqual([expect.objectContaining({ id: res.json().id, tur: 'form' })]);
     const toGroup = t.messenger.deliveredTo(GROUP);
     expect(toGroup).toHaveLength(1);
-    expect(toGroup[0]!.text).toContain("amoCRM'ga yuborilmadi");
+    expect(toGroup[0]!.text).toContain("Reveo CRM'ga yuborilmadi");
     expect(toGroup[0]!.text).toContain('+998901234567');
 
     await retryFor(15); // still down: no new group messages
     expect(t.messenger.deliveredTo(GROUP)).toHaveLength(1);
 
-    t.crm.recover();
+    t.reveo.recover();
     await retryFor(5);
-    expect(t.crm.contacts).toHaveLength(1);
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.notes).toHaveLength(1);
-    expect(t.crm.tasks).toHaveLength(1);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(bitimlar(t.reveo)[0]!.notes).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toHaveLength(1);
 
     await retryFor(30); // delivered Arizalar are not sent again
-    expect(t.crm.callsOf('createTask')).toHaveLength(1);
+    expect(t.reveo.callsOf('createLead')).toHaveLength(1);
+    expect(t.reveo.callsOf('createTask')).toHaveLength(1);
   });
 
-  it('retries every 5 minutes for 24 hours, then gives up and alerts', async () => {
-    t.crm.fail('unavailable');
+  it('retries every 5 minutes for 24 hours, then gives up and alerts «qo\'lda kiriting»', async () => {
+    t.reveo.fail('unavailable');
     await postAriza({ name: 'Aziz', phone: '901234567' });
-    const attempts = () => t.crm.calls.filter((c) => c.method === 'findContact' && 'phone' in c.args[0]).length;
+    const attempts = () => t.reveo.calls.filter((c) => c.method === 'createLead').length;
     expect(attempts()).toBe(1);
 
     await retryFor(10);
@@ -242,60 +321,111 @@ describe('amoCRM is down', () => {
     // first attempt + one every 5 minutes up to and including the 24th hour
     expect(attempts()).toBe(1 + (24 * 60) / 5);
     const last = t.messenger.deliveredTo(GROUP).at(-1)!;
-    expect(last.text).toContain("24 soat davomida amoCRM'ga yuborilmadi");
-    expect(t.messenger.deliveredTo(ADMIN).at(-1)!.text).toContain("24 soat davomida amoCRM'ga yuborilmadi");
+    expect(last.text).toContain("24 soat davomida Reveo CRM'ga yuborilmadi — qo'lda kiriting");
+    expect(t.messenger.deliveredTo(ADMIN).at(-1)!.text).toContain("24 soat davomida Reveo CRM'ga yuborilmadi");
 
-    t.crm.recover();
+    t.reveo.recover();
     await retryFor(60);
     expect(attempts()).toBe(1 + (24 * 60) / 5);
+    expect(bitimlar(t.reveo)).toEqual([]);
   }, 180_000); // ~300 job ticks (every job): seconds alone, much slower under the full parallel run
 
-  it('does not repeat steps that were already done (no second note or Bitim)', async () => {
-    await postAriza({ name: 'Aziz', phone: '901234567' }); // first Ariza: all fine
-    t.clock.advance({ minutes: 1 });
-    // second Ariza: amoCRM breaks right after the note
-    const addNote = t.crm.addNote.bind(t.crm);
-    t.crm.addNote = async (...args) => {
-      await addNote(...args);
-      t.crm.fail('unavailable');
+  it('a refused request (4xx) is retried like any other failure', async () => {
+    await t.close();
+    t = await createTestApp({ reveo: { pipelineId: 'plp_yoq' } });
+    await setSetting(t.db, 'managersGroupId', GROUP, t.clock.now());
+
+    const res = await postAriza({ name: 'Aziz', phone: '901234567' });
+
+    expect(res.statusCode).toBe(201);
+    expect(t.messenger.deliveredTo(GROUP)[0]!.text).toContain("Reveo CRM'ga yuborilmadi");
+    await retryFor(10);
+    expect(t.reveo.calls.filter((c) => c.method === 'createLead')).toHaveLength(3);
+    expect(bitimlar(t.reveo)).toEqual([]);
+  });
+
+  it('a lead that reached Reveo CRM but whose answer was lost: the resend is a duplicate, no second Bitim or task', async () => {
+    const createLead = t.reveo.createLead.bind(t.reveo);
+    t.reveo.createLead = async (lead) => {
+      await createLead(lead);
+      throw new CrmUnavailableError('Reveo CRM timeout (test)');
     };
-    await postAriza({ name: 'Aziz', phone: '901234568' });
-    t.crm.recover();
-    t.crm.addNote = addNote;
+    const { id } = (await postAriza({ name: 'Aziz', phone: '901234567' })).json();
+    t.reveo.createLead = createLead;
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toEqual([]);
 
     await retryFor(5);
 
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.notes).toHaveLength(2);
-    expect(t.crm.tasks).toHaveLength(2);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toHaveLength(1);
+    expect(await t.app.arizalar.crmIds(id)).toEqual({
+      bitimId: bitimlar(t.reveo)[0]!.id,
+      leadStatus: 'duplicate',
+      status: 'sent',
+    });
+  });
+
+  it('does not repeat steps that were already done (Bitim read failed after the lead)', async () => {
+    const getDeal = t.reveo.getDeal.bind(t.reveo);
+    t.reveo.getDeal = async () => {
+      t.reveo.getDeal = getDeal;
+      throw new CrmUnavailableError('Reveo CRM down (test)');
+    };
+    const { id } = (await postAriza({ name: 'Aziz', phone: '901234567' })).json();
+
+    await retryFor(5);
+
+    expect(t.reveo.callsOf('createLead')).toHaveLength(1);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toHaveLength(1);
+    expect(await t.app.arizalar.crmIds(id)).toEqual(expect.objectContaining({ leadStatus: 'created', status: 'sent' }));
+  });
+
+  it('a task retried later keeps the deadline of the first try, so Reveo CRM does not get a second task', async () => {
+    const createTask = t.reveo.createTask.bind(t.reveo);
+    t.reveo.createTask = async (dealId, task) => {
+      await createTask(dealId, task); // reached Reveo CRM, the answer was lost
+      t.reveo.createTask = createTask;
+      throw new CrmUnavailableError('Reveo CRM timeout (test)');
+    };
+    await postAriza({ name: 'Aziz', phone: '901234567' });
+
+    await retryFor(5);
+
+    expect(t.reveo.callsOf('createTask').map(([, task]) => task.dueAt)).toEqual([
+      '2026-11-23T05:15:00.000Z',
+      '2026-11-23T05:15:00.000Z',
+    ]);
+    expect(vazifalar(t.reveo)).toEqual([expect.objectContaining({ dueAt: '2026-11-23T05:15:00.000Z' })]);
   });
 
   it('survives a server restart', async () => {
-    t.crm.fail('unavailable');
+    t.reveo.fail('unavailable');
     await postAriza({ name: 'Aziz', phone: '901234567' });
 
     await t.restart();
-    t.crm.recover();
+    t.reveo.recover();
     await retryFor(5);
 
-    expect(t.crm.tasks).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toHaveLength(1);
   });
 
-  it('alerts admins at once on an auth error, only once until delivery works again', async () => {
-    t.crm.fail('auth');
+  it('alerts admins at once on a key error, only once until delivery works again', async () => {
+    t.reveo.fail('auth');
 
     await postAriza({ name: 'Aziz', phone: '901234567' });
     expect(t.messenger.deliveredTo(ADMIN)).toHaveLength(1);
-    expect(t.messenger.deliveredTo(ADMIN)[0]!.text).toContain('avtorizatsiya');
+    expect(t.messenger.deliveredTo(ADMIN)[0]!.text).toContain('🔐 Reveo CRM kaliti ishlamayapti: REVEO_CRM_API_KEY');
 
     await retryFor(30);
     expect(t.messenger.deliveredTo(ADMIN)).toHaveLength(1);
 
-    t.crm.recover();
+    t.reveo.recover();
     await retryFor(5);
-    expect(t.crm.tasks).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toHaveLength(1);
 
-    t.crm.fail('auth');
+    t.reveo.fail('auth');
     await postAriza({ name: 'Aziz', phone: '901234568' });
     expect(t.messenger.deliveredTo(ADMIN)).toHaveLength(2);
   });
@@ -308,7 +438,7 @@ describe('spam protection', () => {
 
     expect(again.statusCode).toBe(200);
     expect(again.json().id).toBe(first.json().id);
-    expect(t.crm.tasks).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toHaveLength(1);
     expect((await myArizalar()).arizalar).toHaveLength(1);
   });
 
@@ -317,7 +447,7 @@ describe('spam protection', () => {
       expect((await postAriza({ name: 'Aziz', phone: `90123456${i}` })).statusCode).toBe(201);
     }
     expect((await postAriza({ name: 'Aziz', phone: '901234569' })).statusCode).toBe(429);
-    expect(t.crm.tasks).toHaveLength(5);
+    expect(t.reveo.callsOf('createLead')).toHaveLength(5);
 
     t.clock.advance({ hours: 1 });
     expect((await postAriza({ name: 'Aziz', phone: '901234569' })).statusCode).toBe(201);
@@ -348,7 +478,7 @@ describe('Mijoz Arizalari', () => {
 });
 
 describe('Ariza module (other entry points)', () => {
-  it('creates a booking Ariza with a meeting task at the visit time and extra note lines', async () => {
+  it('a booking Ariza: its title, a meeting-type task at the visit time and extra note lines', async () => {
     await botEvent(t, aziz, { type: 'start' });
     const visitAt = new Date('2026-11-25T06:00:00Z');
 
@@ -358,37 +488,59 @@ describe('Ariza module (other entry points)', () => {
       name: 'Aziz',
       phone: '+998901234567',
       izoh: ['Sana: 25.11.2026, 11:00'],
-      tags: ['aksiya'],
       taskDueAt: visitAt,
+      bitimNomi: "Ko'rish: Sayhun, 25.11.2026 11:00 — Aziz",
     });
 
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.tags).toEqual(['bot_visit', "Telegram (to'g'ridan-to'g'ri)", 'aksiya', 'iliq']); // yozilish → iliq (#18)
-    expect(bitim.notes[0]).toContain("Ko'rishga yozilish");
-    expect(bitim.notes[0]).toContain('Sana: 25.11.2026, 11:00');
-    expect(t.crm.tasks).toEqual([expect.objectContaining({ kind: 'meeting', dueAt: visitAt })]);
-    expect(await t.app.arizalar.crmIds(id)).toEqual({
-      contactId: t.crm.contacts[0]!.id,
-      bitimId: bitim.id,
-      taskId: t.crm.tasks[0]!.id,
-      bitimCreated: true,
-      status: 'sent',
-    });
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim!.title).toBe("Ko'rish: Sayhun, 25.11.2026 11:00 — Aziz");
+    expect(bitim!.fields).toMatchObject({ [F.arizaTuri]: "Ko'rishga yozilish", [F.daraja]: 'iliq' }); // yozilish → iliq (#18)
+    expect(bitim!.notes[0]).toContain("Ko'rishga yozilish");
+    expect(bitim!.notes[0]).toContain('Sana: 25.11.2026, 11:00');
+    expect(bitim!.tasks).toEqual([
+      expect.objectContaining({
+        text: "Uchrashuv: Ko'rishga yozilish — Aziz, +998901234567",
+        type: FAKE_REVEO.taskTypes.meeting,
+        dueAt: visitAt.toISOString(),
+        ref: `ariza-${id}`,
+      }),
+    ]);
+    expect(await t.app.arizalar.crmIds(id)).toEqual({ bitimId: bitim!.id, leadStatus: 'created', status: 'sent' });
   });
 
-  it('«Menejer kerak» without a phone: contact by Telegram ID, «Bog\'lanish» task', async () => {
+  it('a booking without the meeting task type set goes with Reveo\'s default type', async () => {
+    await t.close();
+    t = await createTestApp({ reveo: { taskTypeMeeting: undefined } });
+    await botEvent(t, aziz, { type: 'start' });
+
+    await t.app.arizalar.create({
+      tur: 'visit',
+      telegramId: '700000001',
+      name: 'Aziz',
+      phone: '+998901234567',
+      taskDueAt: new Date('2026-11-25T06:00:00Z'),
+    });
+
+    expect(t.reveo.callsOf('createTask')[0]![1]).not.toHaveProperty('type');
+    expect(vazifalar(t.reveo)).toEqual([expect.objectContaining({ type: 'call' })]);
+  });
+
+  it('«Menejer kerak» without a phone: the lead goes without one, «Bog\'lanish» task', async () => {
     await botEvent(t, aziz, { type: 'start' });
 
     await t.app.arizalar.create({ tur: 'human', telegramId: '700000001', name: 'Aziz Karimov' });
 
-    expect(t.crm.contacts).toEqual([expect.objectContaining({ telegramId: '700000001', phone: undefined })]);
-    expect(t.crm.tasks).toEqual([expect.objectContaining({ kind: 'contact' })]);
-    expect(t.crm.bitimlar[0]!.tags[0]).toBe('bot_human');
+    expect(leadlar(t.reveo)).toEqual([expect.not.objectContaining({ phone: expect.anything() })]);
+    expect(leadlar(t.reveo)[0]).toMatchObject({ name: 'Aziz Karimov', fields: { [F.arizaTuri]: 'Menejer kerak' } });
+    expect(bitimlar(t.reveo)).toEqual([expect.objectContaining({ contact: expect.objectContaining({ phones: [] }) })]);
+    expect(vazifalar(t.reveo)).toEqual([
+      expect.objectContaining({ text: "Bog'lanish: Menejer kerak — Aziz Karimov", type: 'call' }),
+    ]);
   });
 });
 
 describe('«Ulashish» → Ariza (#16)', () => {
-  it('an Ariza from a shared link goes to amoCRM with Manba «mijoz ulashdi» and who shared it', async () => {
+  it('an Ariza from a shared link goes to Reveo CRM with Manba «mijoz ulashdi» and who shared it', async () => {
     const { bloklar } = await seedLoyiha(t.db, { bloklar: [blok('A', [{ xonalar: 2, maydon: 54 }])] });
     const planirovkaId = bloklar[0]!.planirovkalar[0]!.id;
     const dilnoza = { id: 700000002, first_name: 'Dilnoza', language_code: 'uz' };
@@ -399,11 +551,11 @@ describe('«Ulashish» → Ariza (#16)', () => {
     const res = await postAriza({ name: 'Dilnoza', phone: '931112233', planirovkaId }, dilnoza, startParam);
 
     expect(res.statusCode).toBe(201);
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.tags).toContain('mijoz ulashdi');
-    expect(bitim.manba).toBe('mijoz ulashdi');
-    expect(bitim.notes[0]).toContain('oxirgi — mijoz ulashdi');
-    expect(bitim.notes[0]).toContain(`Ulashgan: Aziz Karimov · @aziz_k · ID 700000001 (Planirovka #${planirovkaId})`);
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim!.utm).toEqual({ source: 'mijoz ulashdi' });
+    expect(bitim!.fields[F.manba]).toBe('mijoz ulashdi');
+    expect(bitim!.notes[0]).toContain('oxirgi — mijoz ulashdi');
+    expect(bitim!.notes[0]).toContain(`Ulashgan: Aziz Karimov · @aziz_k · ID 700000001 (Planirovka #${planirovkaId})`);
   });
 });
 
@@ -424,7 +576,7 @@ describe('old bot data (#8)', () => {
   const importOld = () =>
     importLegacyBot(t.db, { leadsJsonl: leads.map((l) => JSON.stringify(l)).join('\n') }, t.clock.now());
 
-  it('old Arizalar show up among the Mijoz Arizalar and are never sent to amoCRM again', async () => {
+  it('old Arizalar show up among the Mijoz Arizalar and are never sent to Reveo CRM', async () => {
     await importOld();
     await t.runJobs();
     await t.runJobs(); // idempotent
@@ -432,20 +584,15 @@ describe('old bot data (#8)', () => {
     const mine = await myArizalar();
     expect(mine.arizalar).toEqual([expect.objectContaining({ tur: 'form', createdAt: '2026-10-01T04:30:00.000Z' })]);
     expect(mine.kontakt.phone).toBe('+998901234567');
-    expect(t.crm.calls).toEqual([]);
+    expect(t.reveo.calls).toEqual([]);
   });
 
-  it('a new Ariza joins the amoCRM contact and open Bitim the old bot made', async () => {
+  it('a new Ariza without a phone goes with the phone the old bot knew', async () => {
     await importOld();
-    // amoCRM already has them; the contact has neither phone nor Telegram ID filled in
-    t.crm.contacts.push({ id: '5550001', name: 'Aziz' });
-    t.crm.bitimlar.push({ id: '7770001', contactId: '5550001', name: 'Aziz', open: true, tags: [], notes: [] });
 
     await t.app.arizalar.create({ tur: 'human', telegramId: '700000001', name: 'Aziz' });
 
-    expect(t.crm.contacts).toHaveLength(1);
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.notes[0]).toContain('Telefon: +998901234567');
-    expect(t.crm.tasks).toEqual([expect.objectContaining({ bitimId: '7770001' })]);
+    expect(leadlar(t.reveo)).toEqual([expect.objectContaining({ phone: '+998901234567' })]);
+    expect(bitimlar(t.reveo)[0]!.notes[0]).toContain('Telefon: +998901234567');
   });
 });

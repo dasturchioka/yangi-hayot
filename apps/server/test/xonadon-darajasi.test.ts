@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FAKE_REVEO } from '../src/adapters/reveo/fake-reveo-crm';
 import { blok, seedLoyiha, xonadonOf } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar } from './support/reveo';
 import { createTestApp, TEST_MINIAPP_LINK, type TestApp } from './support/test-app';
 
 /**
@@ -90,9 +92,9 @@ describe('«Ulashish» of a Xonadon (UF-5)', () => {
     });
 
     expect(ariza.statusCode).toBe(201);
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.manba).toBe(SHARED);
-    expect(bitim.tags).toContain(SHARED);
+    const bitim = bitimlar(t.reveo)[0]!;
+    expect(bitim.utm).toEqual({ source: SHARED });
+    expect(bitim.fields[FAKE_REVEO.fields.manba]).toBe(SHARED);
     expect(bitim.notes[0]).toContain('Ulashgan: Aziz · @aziz_k');
     expect(bitim.notes[0]).toContain('Xonadon A-12');
   });
@@ -130,7 +132,7 @@ describe('Ariza about a Xonadon (8-bo\'lim: «xonadon (tanlangan bo\'lsa)»)', (
     });
 
     expect(res.statusCode).toBe(201);
-    const note = t.crm.bitimlar[0]!.notes[0]!;
+    const note = bitimlar(t.reveo)[0]!.notes[0]!;
     expect(note).toContain('Loyiha: Sayhun');
     expect(note).toContain(
       "Xonadon A-12: A blok, 5-qavat, 12-xonadon, 2 xonali, 54,5 m², 455 500 000 so'm (planirovka «Shinam»)",
@@ -150,7 +152,7 @@ describe('Ariza about a Xonadon (8-bo\'lim: «xonadon (tanlangan bo\'lsa)»)', (
     });
 
     expect(res.statusCode).toBe(201);
-    expect(t.crm.bitimlar[0]!.notes[0]).toContain('hozir bron');
+    expect(bitimlar(t.reveo)[0]!.notes[0]).toContain('hozir bron');
   });
 
   it('rejects an unknown Xonadon, or one that is not in the Planirovka given', async () => {
@@ -172,7 +174,7 @@ describe('Ariza about a Xonadon (8-bo\'lim: «xonadon (tanlangan bo\'lsa)»)', (
 
     expect(unknown.statusCode).toBe(400);
     expect(mismatch.statusCode).toBe(400);
-    expect(t.crm.bitimlar).toHaveLength(0);
+    expect(bitimlar(t.reveo)).toHaveLength(0);
   });
 
   it('the Mijoz\'s Arizalar list carries the xonadonId', async () => {
@@ -203,7 +205,7 @@ describe('Ko‘rishga yozilish and kalkulyator from a Xonadon', () => {
     });
 
     expect(res.statusCode).toBe(201);
-    expect(t.crm.bitimlar[0]!.notes[0]).toContain(XONADON_LINE);
+    expect(bitimlar(t.reveo)[0]!.notes[0]).toContain(XONADON_LINE);
     const { rows } = await t.db.query('SELECT planirovka_id, xonadon_id FROM yozilish');
     expect(rows).toEqual([{ planirovka_id: planirovkaId, xonadon_id: xonadonId }]);
   });
@@ -238,7 +240,7 @@ describe('Ko‘rishga yozilish and kalkulyator from a Xonadon', () => {
     });
 
     expect(res.statusCode).toBe(201);
-    const note = t.crm.bitimlar[0]!.notes[0]!;
+    const note = bitimlar(t.reveo)[0]!.notes[0]!;
     expect(note).toContain(XONADON_LINE);
     expect(note).toContain("Narx: 455 500 000 so'm");
   });

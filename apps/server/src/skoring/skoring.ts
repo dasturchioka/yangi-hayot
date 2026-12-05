@@ -1,5 +1,4 @@
 import {
-  DARAJALAR,
   darajaHisobla,
   type Daraja,
   type KalkulyatorKirish,
@@ -7,18 +6,21 @@ import {
   type SkoringSignallari,
 } from '@yh/shared';
 import type pg from 'pg';
-import type { Crm } from '../adapters/crm/crm';
 import type { Messenger } from '../adapters/messenger/messenger';
+import type { ReveoCrm } from '../adapters/reveo/reveo-crm';
 import { addWorkingMinutes } from '../ariza/working-hours';
 import { toTashkent, type Clock } from '../clock';
+import type { ReveoSettings } from '../config';
 import { oxirgiKvizJavoblari } from '../kviz/kviz';
+import { upsertDeal } from '../reveo/kesh';
 import { getSetting } from '../settings/settings';
 
 /**
  * Mijoz skoringi (Daraja; UF-4, #18). The Daraja belongs to the Mijoz (`mijoz.daraja`);
- * a Bitim only shows it as a tag. Recomputed on every Ariza (Arizalar calls
- * `arizaOldidan`, its delivery writes the tag) and on every other action
- * (`harakat`, which updates the open Bitim itself).
+ * a Bitim only shows it in its Daraja field (Reveo CRM). Recomputed on every Ariza
+ * (Arizalar calls `arizaOldidan`, its delivery writes the field) and on every other
+ * action (`harakat`, which updates the Mijoz's open Bitim itself — the one the
+ * cache knows: the newest Bitim of the Mijoz's Arizalar whose stage is open).
  *
  * Becoming issiq: a mark in the managers group at once, and one
  * «Qo'ng'iroq qilish» task due in `issiqVazifaDaqiqa` working minutes on the
@@ -33,14 +35,15 @@ export interface Skoring {
   harakat(telegramId: string): Promise<Daraja>;
   /** The Mijoz opened the bot (/start) or the Mini App: a new Tashkent day is a re-entry. */
   kirish(telegramId: string): Promise<void>;
-  /** Arizalar only: recompute after the Ariza is stored, before its delivery writes the tag. */
+  /** Arizalar only: recompute after the Ariza is stored, before its delivery writes the field. */
   arizaOldidan(telegramId: string): Promise<void>;
 }
 
 export interface SkoringDeps {
   db: pg.Pool;
   clock: Clock;
-  crm: Crm;
+  reveo: ReveoCrm;
+  config: { reveo: ReveoSettings };
   messenger: Messenger;
   log?: { warn(obj: object, msg: string): void };
 }
@@ -89,7 +92,7 @@ export async function skoringSignallari(db: pg.Pool, telegramId: string): Promis
   };
 }
 
-/** Current Daraja of the Mijoz for the Ariza delivery (tag, task deadline); null = never scored. */
+/** Current Daraja of the Mijoz for the Ariza delivery (Daraja field, task deadline); null = never scored. */
 export async function mijozDarajasi(db: pg.Pool, telegramId: string): Promise<Daraja | null> {
   const { rows } = await db.query<{ daraja: Daraja | null }>('SELECT daraja FROM mijoz WHERE telegram_id = $1', [
     telegramId,
@@ -117,11 +120,8 @@ export async function issiqMuddat(db: pg.Pool, now: Date): Promise<Date> {
   return addWorkingMinutes(now, q.issiqVazifaDaqiqa, due.workingHours);
 }
 
-/** The other Darajalar, removed from a Bitim when it gets this one. */
-export const boshqaDarajalar = (d: Daraja): Daraja[] => DARAJALAR.filter((x) => x !== d);
-
 export function createSkoring(deps: SkoringDeps): Skoring {
-  const { db, clock, crm, messenger } = deps;
+  const { db, clock, reveo, messenger } = deps;
 
   /** Recomputes and stores; marks the managers group when the Mijoz just became issiq. */
   async function qaytaHisobla(telegramId: string) {
@@ -163,35 +163,33 @@ export function createSkoring(deps: SkoringDeps): Skoring {
     });
   }
 
-  /** The open Bitim of the Mijoz in the CRM, if the bot already knows their contact. */
-  async function ochiqBitim(telegramId: string) {
-    const { rows } = await db.query<{ contact: string }>(
-      `SELECT crm_contact_id AS contact FROM ariza
-        WHERE mijoz_id = $1 AND crm_contact_id IS NOT NULL ORDER BY id DESC LIMIT 1`,
+  /** The Mijoz's open Bitim from the cache: the newest Bitim of their Arizalar whose stage is open. */
+  async function ochiqBitim(telegramId: string): Promise<string | null> {
+    const { rows } = await db.query<{ id: string }>(
+      `SELECT d.id FROM ariza a JOIN reveo_deal d ON d.id = a.crm_bitim_id
+        WHERE a.mijoz_id = $1 AND d.stage_kind = 'open'
+        ORDER BY a.id DESC LIMIT 1`,
       [telegramId],
     );
-    const contact = rows[0]?.contact;
-    return contact ? crm.findOpenBitim(contact) : null;
+    return rows[0]?.id ?? null;
   }
 
   async function harakat(telegramId: string): Promise<Daraja> {
     const { natija, ozgardi, vazifa, mijoz } = await qaytaHisobla(telegramId);
     if (!ozgardi && !vazifa) return natija.daraja;
     try {
-      const bitim = await ochiqBitim(telegramId);
-      if (!bitim) return natija.daraja; // the first Ariza's Bitim takes the Daraja from the Mijoz
-      if (ozgardi) {
-        await crm.removeTags(bitim.id, boshqaDarajalar(natija.daraja));
-        await crm.addTags(bitim.id, [natija.daraja]);
+      const bitimId = await ochiqBitim(telegramId);
+      if (!bitimId) return natija.daraja; // the first Ariza's Bitim takes the Daraja from the Mijoz
+      const darajaField = deps.config.reveo.fields.daraja;
+      if (ozgardi && darajaField) {
+        const deal = await reveo.patchDeal(bitimId, { fields: { [darajaField]: natija.daraja } });
+        await upsertDeal(db, deal, clock.now());
       }
       if (await issiqVazifaniOl(db, telegramId)) {
         try {
-          await crm.createTask({
-            bitimId: bitim.id,
-            kind: 'call',
+          await reveo.createTask(bitimId, {
             text: `Qo'ng'iroq qilish: Issiq Mijoz (${natija.ball} ball) — ${[mijoz.name, mijoz.phone].filter(Boolean).join(', ')}`,
-            dueAt: await issiqMuddat(db, clock.now()),
-            responsibleUserId: bitim.responsibleUserId,
+            dueAt: (await issiqMuddat(db, clock.now())).toISOString(),
           });
         } catch (error) {
           await issiqVazifaniQaytar(db, telegramId);
@@ -199,7 +197,7 @@ export function createSkoring(deps: SkoringDeps): Skoring {
         }
       }
     } catch (error) {
-      // The action itself must not fail; the next Ariza delivery writes the tag and the task.
+      // The action itself must not fail; the next Ariza delivery writes the Daraja and the task.
       deps.log?.warn({ telegramId, err: String(error) }, 'Daraja not written to CRM');
     }
     return natija.daraja;

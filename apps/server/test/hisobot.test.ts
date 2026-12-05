@@ -5,6 +5,7 @@ import { belgilaDojim } from '../src/hodisa/hodisa';
 import { adminLogin } from './support/admin';
 import { blok, seedLoyiha } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const ADMIN = { id: 900000001, first_name: 'Rahbar', language_code: 'uz' };
@@ -55,15 +56,15 @@ describe('/report', () => {
   it("counts today's Arizalar from the bot database: CRM notes + those that did not reach amoCRM", async () => {
     await ariza(mijoz(1));
     await ariza(mijoz(2));
-    await ariza(mijoz(2), { phone: '93 000 00 01' }); // same Mijoz → same Bitim, second note
-    t.crm.fail('unavailable');
+    await ariza(mijoz(2), { phone: '93 000 00 01' }); // same Mijoz, another phone: a lead of its own
+    t.reveo.fail('unavailable');
     await ariza(mijoz(3));
 
-    const crmCalls = t.crm.calls.length;
-    const text = await report(); // amoCRM is still down
+    const crmCalls = t.reveo.calls.length;
+    const text = await report(); // Reveo CRM is still down
 
-    expect(t.crm.calls.length).toBe(crmCalls); // the report never asks amoCRM
-    const notes = t.crm.bitimlar.reduce((n, b) => n + b.notes.length, 0);
+    expect(t.reveo.calls.length).toBe(crmCalls); // the report never asks Reveo CRM
+    const notes = bitimlar(t.reveo).reduce((n, b) => n + b.notes.length, 0);
     expect(notes).toBe(3);
     expect(text).toContain(`📝 Arizalar: ${notes + 1}`);
     expect(text).toContain("amoCRM'ga yetib bormagan: 1");
@@ -93,7 +94,7 @@ describe('/report', () => {
   });
 
   it('lists the Arizalar of the last 7 days that have not reached amoCRM', async () => {
-    t.crm.fail('unavailable');
+    t.reveo.fail('unavailable');
     await ariza(mijoz(1));
     t.clock.advance({ days: 2 });
     await t.runJobs(); // 24 h of retries are over → failed
