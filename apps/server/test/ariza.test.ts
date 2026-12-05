@@ -6,14 +6,12 @@ import { setSetting } from '../src/settings/settings';
 import { botEvent } from './support/bot';
 import { blok, seedLoyiha } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
-import { bitimlar, leadlar, vazifalar } from './support/reveo';
+import { bitimlar, callsBesidesSync, leadlar, vazifalar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const aziz = { id: 700000001, first_name: 'Aziz', last_name: 'Karimov', username: 'aziz_k', language_code: 'uz' };
 const DIRECT = "Telegram (to'g'ridan-to'g'ri)";
 const F = FAKE_REVEO.fields;
-/** What the Reveo CRM cache sync (#31) calls on every tick: reads only. */
-const READS: string[] = ['getPipelines', 'getFields', 'getMembers', 'listDeals', 'listContacts'];
 
 let t: TestApp;
 beforeEach(async () => {
@@ -587,7 +585,7 @@ describe('old bot data (#8)', () => {
     expect(mine.arizalar).toEqual([expect.objectContaining({ tur: 'form', createdAt: '2026-10-01T04:30:00.000Z' })]);
     expect(mine.kontakt.phone).toBe('+998901234567');
     // Only the cache sync reads Reveo CRM; nothing is written there.
-    expect(t.reveo.calls.filter((c) => !READS.includes(c.method))).toEqual([]);
+    expect(callsBesidesSync(t.reveo)).toEqual([]);
   });
 
   it('a new Ariza without a phone goes with the phone the old bot knew', async () => {

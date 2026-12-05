@@ -3,7 +3,7 @@ import { otishMalumotlari } from '../src/db/migrations/0026_reveo_otish';
 import { importLegacyBot } from '../src/kochirish/bot-import';
 import { setSetting } from '../src/settings/settings';
 import { seedLoyiha } from './support/katalog';
-import { bitimlar, leadlar, vazifalar } from './support/reveo';
+import { bitimlar, callsBesidesSync, leadlar, vazifalar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 /**
@@ -134,7 +134,7 @@ describe("O'tish: eski CRM id'larini tozalash", () => {
 
     // Nothing here is re-sent: older than 30 days, old bot import, or already in Reveo CRM.
     await t.runJobs();
-    expect(t.reveo.calls).toEqual([]);
+    expect(callsBesidesSync(t.reveo)).toEqual([]);
   });
 });
 

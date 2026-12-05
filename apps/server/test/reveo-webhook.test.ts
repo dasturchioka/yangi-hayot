@@ -9,6 +9,9 @@ const S = FAKE_REVEO.stages;
 let t: TestApp;
 beforeEach(async () => {
   t = await createTestApp();
+  // The first full load (reveo-reconcile) is done and the pull is not due for 5 minutes:
+  // from here on only a webhook brings a deal added to Reveo CRM into the cache.
+  await t.runJobs();
 });
 afterEach(async () => {
   await t.close();
@@ -145,10 +148,11 @@ describe('POST /webhooks/reveo-crm', () => {
     expect(await kesh()).toEqual([expect.objectContaining({ stage_id: S.yangi })]);
 
     t.clock.advance({ days: 8 });
-    await t.runJobs();
+    await t.runJobs(); // forgets the delivery id (the nightly reconcile brings «boglanildi» meanwhile)
+    t.reveo.moveDeal(deal.id, S.korish);
     expect((await webhook(stageChanged(deal.id), { delivery: 'dlv_bir' })).statusCode).toBe(200);
     await kicked();
-    expect(await kesh()).toEqual([expect.objectContaining({ stage_id: S.boglanildi })]);
+    expect(await kesh()).toEqual([expect.objectContaining({ stage_id: S.korish })]);
   });
 
   it('answers 503 when no secret is configured', async () => {
