@@ -1,4 +1,4 @@
-import type { FakeReveoCrm } from '../../src/adapters/reveo/fake-reveo-crm';
+import type { FakeReveoCall, FakeReveoCrm } from '../../src/adapters/reveo/fake-reveo-crm';
 import type { ReveoDeal, ReveoLead, ReveoTask } from '../../src/adapters/reveo/reveo-crm';
 
 export type FakeVazifa = ReveoTask & { ref: string | null };
@@ -32,4 +32,12 @@ export function vazifalar(reveo: FakeReveoCrm): FakeVazifa[] {
 /** The leads sent (successful `POST /leads` requests), in order. */
 export function leadlar(reveo: FakeReveoCrm): ReveoLead[] {
   return reveo.callsOf('createLead').map(([lead]) => lead);
+}
+
+/** Methods the background cache sync (reveo-reconcile, reveo-meta, reveo-pull) reads with on every tick. */
+const SYNC_READS: ReadonlySet<string> = new Set(['getPipelines', 'getFields', 'getMembers', 'listDeals', 'listContacts']);
+
+/** Every call except the cache sync's reads: what a flow under test asked or sent. */
+export function callsBesidesSync(reveo: FakeReveoCrm): FakeReveoCall[] {
+  return reveo.calls.filter((c) => !SYNC_READS.has(c.method));
 }
