@@ -9,6 +9,8 @@ import { buildApp } from '../../src/app';
 import { FakeClock } from '../../src/clock';
 import { RecordingCrm } from '../../src/adapters/crm/recording-crm';
 import { RecordingMessenger } from '../../src/adapters/messenger/recording-messenger';
+import { FAKE_REVEO, FakeReveoCrm } from '../../src/adapters/reveo/fake-reveo-crm';
+import type { ReveoSettings } from '../../src/config';
 import { TEMPLATE_DB, withDatabase } from './global-setup';
 import { TEST_BOT_API_SECRET } from './bot';
 import { TEST_BOT_TOKEN } from './init-data';
@@ -22,10 +24,21 @@ export const TEST_AI_API_KEY = 'test-ai-api-key-0123456789';
 /** Direct Mini App link share links are built on. */
 export const TEST_MINIAPP_LINK = 'https://t.me/YangiHayotTestBot/app';
 
+/** Reveo CRM settings of the test app: the fake's default account, every field and the meeting task type set. */
+export const TEST_REVEO_SETTINGS: ReveoSettings = {
+  baseUrl: 'https://crm.reveo.test/api/v1',
+  webhookSecret: 'whsec_test_0123456789abcdef',
+  pipelineId: FAKE_REVEO.pipelineId,
+  fields: { ...FAKE_REVEO.fields },
+  taskTypeMeeting: FAKE_REVEO.taskTypes.meeting,
+};
+
 export interface TestApp {
   app: FastifyInstance;
   clock: FakeClock;
   crm: RecordingCrm;
+  /** In-memory Reveo CRM on the test clock, seeded with the default account (FAKE_REVEO). */
+  reveo: FakeReveoCrm;
   messenger: RecordingMessenger;
   /** Pool on this test's own database (cloned from the migrated template). */
   db: pg.Pool;
@@ -41,7 +54,7 @@ export interface TestApp {
 
 /**
  * Builds the real HTTP app on a fresh, migrated PostgreSQL database with fake
- * adapters (CRM, Messenger) and a fake clock. Call `close()` in afterEach/afterAll.
+ * adapters (CRM, Reveo CRM, Messenger) and a fake clock. Call `close()` in afterEach/afterAll.
  */
 export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp> {
   const adminUrl = inject('pgAdminUrl');
@@ -55,6 +68,7 @@ export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp>
   const db = new pg.Pool({ connectionString: withDatabase(adminUrl, dbName), max: 4 });
   const clock = new FakeClock(opts.now ?? DEFAULT_NOW);
   const crm = new RecordingCrm();
+  const reveo = new FakeReveoCrm({ clock });
   const messenger = new RecordingMessenger();
   const mediaDir = await mkdtemp(join(tmpdir(), 'yh-media-'));
   const build = async () => {
@@ -65,10 +79,12 @@ export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp>
         aiApiKey: TEST_AI_API_KEY,
         miniAppLink: TEST_MINIAPP_LINK,
         mediaDir,
+        reveo: TEST_REVEO_SETTINGS,
       },
       db,
       clock,
       crm,
+      reveo,
       messenger,
     });
     await app.ready();
@@ -79,6 +95,7 @@ export async function createTestApp(opts: { now?: Date } = {}): Promise<TestApp>
     app: await build(),
     clock,
     crm,
+    reveo,
     messenger,
     db,
     async runJobs() {

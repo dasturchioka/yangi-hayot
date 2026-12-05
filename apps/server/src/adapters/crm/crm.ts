@@ -78,12 +78,5 @@ export interface NewCrmTask {
   responsibleUserId?: string;
 }
 
-/** CRM is down, times out or returns 5xx. The caller queues a retry. */
-export class CrmUnavailableError extends Error {
-  override name = 'CrmUnavailableError';
-}
-
-/** Token rejected (401/403). Retrying will not help; the admin is alerted. */
-export class CrmAuthError extends Error {
-  override name = 'CrmAuthError';
-}
+// The CRM errors are shared with the Reveo CRM port and live there now.
+export { CrmAuthError, CrmUnavailableError } from '../reveo/errors';
