@@ -12,7 +12,7 @@ import type { HodisaTuri } from './hodisa';
 /**
  * Funnel (UF-7, #20): distinct Mijozlar per step over a period of Tashkent
  * days, optionally for one Manba and / or one Loyiha. Read from `hodisa`
- * only — never amoCRM.
+ * only — never the CRM.
  *
  * A step may gather several event types: «ko'rdi» is a Planirovka or a
  * Xonadon opening (ADR 0003, #23). `loyihasiz` steps carry no Loyiha, so under a Loyiha filter they

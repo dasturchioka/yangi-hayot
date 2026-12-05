@@ -1,5 +1,7 @@
 import type { ArizaTuri } from '@yh/shared';
-import type { CrmTaskKind } from '../adapters/crm/crm';
+
+/** Which task a manager gets for an Ariza; the task text comes from TASK_TEXT. */
+export type CrmTaskKind = 'call' | 'contact' | 'meeting';
 
 /** Per Ariza type (TZ 8-bo'lim table): Bitim tag, CRM task kind, name managers see. */
 export const ARIZA_TURI: Record<ArizaTuri, { tag: string; task: CrmTaskKind; nomi: string }> = {

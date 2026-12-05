@@ -53,7 +53,7 @@ async function report(): Promise<string> {
 }
 
 describe('/report', () => {
-  it("counts today's Arizalar from the bot database: CRM notes + those that did not reach amoCRM", async () => {
+  it("counts today's Arizalar from the bot database: CRM notes + those that did not reach the CRM", async () => {
     await ariza(mijoz(1));
     await ariza(mijoz(2));
     await ariza(mijoz(2), { phone: '93 000 00 01' }); // same Mijoz, another phone: a lead of its own
@@ -67,7 +67,7 @@ describe('/report', () => {
     const notes = bitimlar(t.reveo).reduce((n, b) => n + b.notes.length, 0);
     expect(notes).toBe(3);
     expect(text).toContain(`📝 Arizalar: ${notes + 1}`);
-    expect(text).toContain("amoCRM'ga yetib bormagan: 1");
+    expect(text).toContain("CRM'ga yetib bormagan: 1");
   });
 
   it("shows new Mijozlar by Manba, Arizalar by type, Loyiha and Manba, tomorrow's yozilishlar", async () => {
@@ -93,7 +93,7 @@ describe('/report', () => {
     expect(text).toContain('📅 Ertangi yozilishlar (24.11.2026 (seshanba)): 1\n• 11:00 — Navoiy Park — Mijoz2, +998');
   });
 
-  it('lists the Arizalar of the last 7 days that have not reached amoCRM', async () => {
+  it('lists the Arizalar of the last 7 days that have not reached the CRM', async () => {
     t.reveo.fail('unavailable');
     await ariza(mijoz(1));
     t.clock.advance({ days: 2 });
@@ -102,7 +102,7 @@ describe('/report', () => {
     const text = await report();
 
     expect(text).toContain('📝 Arizalar: 0');
-    expect(text).toMatch(/⚠️ amoCRM'ga yetib bormagan Arizalar \(7 kun\): 1\n• #\d+ Ariza formasi — Mijoz1, \+998\d+ \(23\.11, yuborilmadi\)/);
+    expect(text).toMatch(/⚠️ CRM'ga yetib bormagan Arizalar \(7 kun\): 1\n• #\d+ Ariza formasi — Mijoz1, \+998\d+ \(23\.11, yuborilmadi\)/);
   });
 
   it('is only for administrators', async () => {

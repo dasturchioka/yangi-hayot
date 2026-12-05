@@ -1,7 +1,7 @@
 /**
  * Muddatli to'lov va ipoteka kalkulyatori (TZ 6-b.). Pure: the Mini App shows
  * results with it as the Mijoz types, the server recomputes with it before an
- * Ariza goes to amoCRM. Currency UZS; every result is rounded to a whole so'm.
+ * Ariza goes to Reveo CRM. Currency UZS; every result is rounded to a whole so'm.
  *
  * - Muddatli to'lov: (S − V)(1 + k) / N; k = ustama (ulush), N = months.
  * - Annuitet: P·r / (1 − (1 + r)^−n); P = S − V, r = yillik stavka / 12, n = months.

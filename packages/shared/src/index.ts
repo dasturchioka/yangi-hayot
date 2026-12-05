@@ -289,8 +289,6 @@ export interface AdminLoyihaInput {
   tartib: number;
   /** Where showings happen (yozilish confirmation, CRM note); null = the Loyiha's address. */
   korsatuvManzili: LokalDto | null;
-  /** amoCRM user id of the Loyiha mas'ul: new Bitimlar and tasks go to them; null = CRM default. */
-  crmMasulId: string | null;
 }
 
 export interface AdminPlanirovkaInput {
@@ -782,11 +780,9 @@ export interface TaklifchilarResponse {
   taklifchilar: TaklifchiDto[];
 }
 
-/** An amoCRM Bitim of an invited Mijoz, as known from their Arizalar. */
+/** A Reveo CRM Bitim (`dl_…`) of an invited Mijoz, as known from their Arizalar. */
 export interface TaklifBitimDto {
   id: string;
-  /** Link into amoCRM when AMO_BASE_URL is set. */
-  url: string | null;
   arizalarSoni: number;
   oxirgiArizaAt: string;
 }
@@ -795,7 +791,7 @@ export interface TaklifQilinganDto extends TaklifMijozDto {
   /** When they first came to the bot (ISO). */
   kelganAt: string;
   arizalarSoni: number;
-  /** Arizalar not yet in amoCRM (queued for retry). */
+  /** Arizalar not yet in Reveo CRM (queued for retry). */
   kutilayotganArizalar: number;
   bitimlar: TaklifBitimDto[];
 }

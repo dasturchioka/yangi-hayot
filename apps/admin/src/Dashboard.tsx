@@ -8,7 +8,7 @@ import './dashboard.css';
 /**
  * Dashboard (mijoz tuzatishlari 2026-11-30, 12-band; Administrator): how many
  * people came this month vs last, which Loyiha draws more interest, and where
- * in the Mini App the time goes. Read from the bot database, never amoCRM.
+ * in the Mini App the time goes. Read from the bot database, never the CRM.
  */
 
 const son = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/ /g, ' ');

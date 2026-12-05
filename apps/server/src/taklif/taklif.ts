@@ -77,7 +77,7 @@ const mijozDto = (r: MijozRow): TaklifMijozDto => ({
  * of Mijozlar it brought, and the admin lists. No bonuses or money here: the
  * system only records who invited whom (S12).
  */
-export function createTaklif(deps: { db: pg.Pool; miniAppLink?: string; crmBaseUrl?: string }) {
+export function createTaklif(deps: { db: pg.Pool; miniAppLink?: string }) {
   const { db } = deps;
 
   async function kodOf(telegramId: string): Promise<string> {
@@ -118,7 +118,7 @@ export function createTaklif(deps: { db: pg.Pool; miniAppLink?: string; crmBaseU
       return rows.map((r) => ({ ...mijozDto(r), soni: r.soni, oxirgiAt: r.oxirgi_at.toISOString() }));
     },
 
-    /** Mijozlar invited by `telegramId` with their amoCRM Bitimlar; null when no such Mijoz. */
+    /** Mijozlar invited by `telegramId` with their Reveo CRM Bitimlar (by id); null when no such Mijoz. */
     async taklifQilinganlar(telegramId: string): Promise<TaklifQilinganlarResponse | null> {
       const who = await db.query<MijozRow>(
         'SELECT telegram_id::text, name, username, phone FROM mijoz WHERE telegram_id = $1',
@@ -143,7 +143,6 @@ export function createTaklif(deps: { db: pg.Pool; miniAppLink?: string; crmBaseU
           ORDER BY oxirgi DESC`,
         [telegramId],
       );
-      const base = deps.crmBaseUrl?.replace(/\/+$/, '');
       const taklifQilinganlar: TaklifQilinganDto[] = rows.map((r) => ({
         ...mijozDto(r),
         kelganAt: r.created_at.toISOString(),
@@ -153,7 +152,6 @@ export function createTaklif(deps: { db: pg.Pool; miniAppLink?: string; crmBaseU
           .filter((b) => b.mijoz_id === String(r.telegram_id))
           .map((b) => ({
             id: b.bitim_id,
-            url: base ? `${base}/leads/detail/${b.bitim_id}` : null,
             arizalarSoni: b.n,
             oxirgiArizaAt: b.oxirgi.toISOString(),
           })),

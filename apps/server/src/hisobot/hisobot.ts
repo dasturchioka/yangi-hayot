@@ -9,7 +9,7 @@ import { getSetting } from '../settings/settings';
 
 /**
  * Daily report for the head of sales (TZ 4-b., stories 74, 76, 77). Read only
- * from the bot database — amoCRM is never asked, so the report works while
+ * from the bot database — the CRM is never asked, so the report works while
  * the CRM is down. Uzbek: managers read it.
  */
 export interface KunlikHisobot {
@@ -18,7 +18,7 @@ export interface KunlikHisobot {
   yangiMijozlar: { jami: number; manbalar: Qator[] };
   arizalar: {
     jami: number;
-    /** Of today's Arizalar, not (yet) in amoCRM. */
+    /** Of today's Arizalar, not (yet) in Reveo CRM. */
     yetibBormagan: number;
     turlar: Qator[];
     loyihalar: Qator[];
@@ -26,7 +26,7 @@ export interface KunlikHisobot {
   };
   /** Active yozilishlar of the next day. */
   ertangiYozilishlar: { sana: string; vaqt: string; loyiha: string; ism: string; telefon: string | null }[];
-  /** Every Ariza of the last 7 days that has not reached amoCRM (pending or failed). */
+  /** Every Ariza of the last 7 days that has not reached Reveo CRM (pending or failed). */
   yetibBormaganlar: { id: number; tur: string; ism: string; telefon: string | null; sana: string; holat: 'pending' | 'failed' }[];
 }
 
@@ -154,12 +154,12 @@ export function kunlikMatn(h: KunlikHisobot): string {
 
   lines.push(`📝 Arizalar: ${a.jami}`);
   if (a.jami > 0) {
-    lines.push(`amoCRM'da: ${a.jami - a.yetibBormagan} · amoCRM'ga yetib bormagan: ${a.yetibBormagan}`);
+    lines.push(`CRM'da: ${a.jami - a.yetibBormagan} · CRM'ga yetib bormagan: ${a.yetibBormagan}`);
     lines.push('Turlar bo\'yicha:', ...qatorlar(a.turlar));
     lines.push('Loyihalar bo\'yicha:', ...qatorlar(a.loyihalar));
     lines.push('Manbalar bo\'yicha:', ...qatorlar(a.manbalar));
   } else {
-    lines.push(`amoCRM'ga yetib bormagan: 0`);
+    lines.push(`CRM'ga yetib bormagan: 0`);
   }
   lines.push('');
 
@@ -172,7 +172,7 @@ export function kunlikMatn(h: KunlikHisobot): string {
 
   const u = h.yetibBormaganlar;
   if (u.length > 0) {
-    lines.push('', `⚠️ amoCRM'ga yetib bormagan Arizalar (7 kun): ${u.length}`);
+    lines.push('', `⚠️ CRM'ga yetib bormagan Arizalar (7 kun): ${u.length}`);
     for (const r of u.slice(0, YOZILISH_MAX)) {
       const holat = r.holat === 'failed' ? 'yuborilmadi' : 'qayta urinilmoqda';
       lines.push(`• #${r.id} ${r.tur} — ${r.ism}${r.telefon ? `, ${r.telefon}` : ''} (${sanaQisqa(r.sana)}, ${holat})`);

@@ -1,7 +1,4 @@
 import pg from 'pg';
-import { amoCrmFromEnv } from './adapters/crm/amocrm-env';
-import type { Crm } from './adapters/crm/crm';
-import { RecordingCrm } from './adapters/crm/recording-crm';
 import type { Messenger } from './adapters/messenger/messenger';
 import { RecordingMessenger } from './adapters/messenger/recording-messenger';
 import { TelegramMessenger } from './adapters/messenger/telegram-messenger';
@@ -25,9 +22,6 @@ const messenger: Messenger = config.miniAppUrl
   ? new TelegramMessenger({ botToken: config.botToken, miniAppUrl: config.miniAppUrl })
   : new RecordingMessenger();
 
-const amoCrm = await amoCrmFromEnv(process.env, db, systemClock);
-const crm: Crm = amoCrm ?? new RecordingCrm();
-
 // The API key stays inside the adapter; the app gets the other Reveo settings.
 const { apiKey: reveoApiKey, ...reveoSettings } = config.reveo;
 // app.log exists only after buildApp: the adapter logs through it lazily.
@@ -43,17 +37,15 @@ const reveo: ReveoCrm = reveoApiKey
 
 const app = buildApp(
   {
-    config: { ...config, reveo: reveoSettings, crmBaseUrl: amoCrm ? process.env.AMO_BASE_URL : undefined },
+    config: { ...config, reveo: reveoSettings },
     db,
     clock: systemClock,
-    crm,
     reveo,
     messenger,
   },
   { logger: true },
 );
 log = app.log;
-if (!amoCrm) app.log.warn('AMO_BASE_URL not set: CRM is an in-memory fake, nothing is sent to amoCRM');
 if (!reveoApiKey) app.log.warn('REVEO_CRM_API_KEY not set: Reveo CRM is an in-memory fake, nothing is sent to Reveo CRM');
 
 // Background jobs (Ariza CRM retries, …): one tick every 30 s.

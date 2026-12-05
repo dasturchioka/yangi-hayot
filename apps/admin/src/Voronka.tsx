@@ -10,7 +10,7 @@ import './voronka.css';
 /**
  * «Analitika → Voronka» (UF-7, #20; Administrator). Distinct Mijozlar per step
  * for any period, by Manba and Loyiha, and the most opened Planirovkalar.
- * Read from the bot database (`hodisa`), never amoCRM.
+ * Read from the bot database (`hodisa`), never the CRM.
  */
 
 type Davr = 'bugun' | '7' | '30' | 'boshqa';

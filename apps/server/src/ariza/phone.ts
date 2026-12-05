@@ -1,5 +1,5 @@
 /**
- * Uzbek phone in amoCRM's format `+998XXXXXXXXX` (8-bo'lim, 1-qoida), or null
+ * Uzbek phone in the CRM format `+998XXXXXXXXX` (8-bo'lim, 1-qoida), or null
  * when it is not an Uzbek number. Accepts what people type: spaces, dashes,
  * brackets, with or without +998 / 998.
  */
