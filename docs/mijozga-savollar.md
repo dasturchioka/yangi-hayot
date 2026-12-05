@@ -115,7 +115,7 @@ Strategiya: 7-bekat «Bron — Xonadon mijozga band qilinadi», 8-bekat «Ipotek
 1. «Bron» — faqat menejer admin'da qo'yadigan status (TZ'da bor), yoki mijoz Mini App'dan onlayn band qilishi kerakmi? **Tavsiya:** faqat status; onlayn bron (to'lov, muddat, bekor qilish) — alohida loyiha.
 2. Ipoteka hujjatlari:
    - **a) (tavsiya)** Bot ro'yxatni yuboradi: 5-b. dagi ro'yxat + menejerlar guruhidagi «Hujjatlar ro'yxatini yuborish» tugmasi. ~0,5 kishi-kun.
-   - b) amoCRM'da bitim «Bron» bosqichiga o'tganda avtomatik. amoCRM'dan o'qishni talab qiladi (S10 bilan umumiy, +1,5 kishi-kun).
+   - b) Reveo CRM'da Bitim «Bron» bosqichiga o'tganda avtomatik. Reveo CRM'dan o'qish (kesh, webhook) #26 da quriladi (ADR 0006); qolgan ish — sotuv KPI bilan birga keyingi alohida spec'da.
    - c) Bot hujjat fayllarini qabul qiladi — tavsiya qilmaymiz: pasport va daromad ma'lumotlari (9-bo'lim, «Shaxsiy ma'lumotlar»; hozirgi VPS O'zbekistondan tashqarida).
 
 > **Default:** TZ bo'yicha. Taqdimotdagi va'da bajarilmaydi, buni mijozga alohida aytamiz; javob kelsa, 2-jadval bo'yicha qo'shamiz. 1) Bron — faqat admin'dagi status (TZ UF-1, UF-2); onlayn bron yo'q. 2) Ipoteka hujjatlari ro'yxati — faqat Mini App'dagi «Qanday sotib olish» bo'limida (TZ 5-b.: «Xaridor hujjatlari; ipoteka uchun alohida ro'yxat»). Bot hujjat yubormaydi va so'ramaydi.
@@ -123,14 +123,16 @@ Strategiya: 7-bekat «Bron — Xonadon mijozga band qilinadi», 8-bekat «Ipotek
 Javob kerak: **10-kungacha**.
 
 ### S10. Oylik 5 ta KPI kim yig'adi?
-Strategiya («Hisobot»): javob tezligi, lid → ko'rish, ko'rish → bron, kelmaganlar, kanal samarasi (lid va bron narxi); «Hammasi amoCRM'dan avtomatik yig'iladi». TZ 4-b.: «Ma'lumotlar — bot bazasidan»; 8-bo'lim: bot amoCRM'ga faqat yozadi.
+Strategiya («Hisobot»): javob tezligi, lid → ko'rish, ko'rish → bron, kelmaganlar, kanal samarasi (lid va bron narxi); «Hammasi amoCRM'dan avtomatik yig'iladi». TZ 4-b.: «Ma'lumotlar — bot bazasidan»; 8-bo'lim: bot CRM'ga faqat yozadi (CRM endi Reveo CRM, ADR 0006).
 
-TZ bo'yicha allaqachon bor: lid → ko'rish va kelmaganlar (UF-7 voronka, UF-2 «keldi / kelmadi» belgisi). Yo'q: javob tezligi, ko'rish → bron (amoCRM bosqichlari kerak), kanal narxi (reklama xarajatlari kerak).
+TZ bo'yicha allaqachon bor: lid → ko'rish va kelmaganlar (UF-7 voronka, UF-2 «keldi / kelmadi» belgisi). Yo'q: javob tezligi, ko'rish → bron (Sotuv voronkasi bosqichlari kerak), kanal narxi (reklama xarajatlari kerak).
 
-- **a)** Bu 3 ta ko'rsatkich amoCRM'ning o'z hisobotlarida, reklama xarajatini marketing hisoblaydi. Bizdan: bitimga manba tegi (1-b. da bor) + amoCRM hisobotini sozlash bo'yicha yo'riqnoma. +0,5 kishi-kun.
-- **b)** Biz yig'amiz: amoCRM'dan bosqich o'zgarishini o'qish (webhook), admin'da kanal bo'yicha oylik reklama xarajatini kiritish, 5 ta KPI'li oylik hisobot. ~3 kishi-kun.
+- **a)** Bu 3 ta ko'rsatkichni Yangi Hayot Reveo CRM'da o'zi kuzatadi, reklama xarajatini marketing hisoblaydi. Bizdan: Bitimda Manba (Reveo CRM'da `utm.source` va «Manba» field'i, #26). Qo'shimcha ishsiz.
+- **b)** Biz yig'amiz: Reveo CRM ma'lumotidan (#26 keshi) bosqichlar bo'yicha son, `won`, «Bron»; admin'da kanal bo'yicha oylik reklama xarajatini kiritish; 5 ta KPI'li oylik hisobot. Keyingi alohida spec, hajm o'sha yerda.
 
-> **Default:** TZ bo'yicha. Taqdimotdagi va'da bajarilmaydi, buni mijozga alohida aytamiz; javob kelsa, 2-jadval bo'yicha qo'shamiz. S10-a, qo'shimcha ishsiz. TZ bo'yicha: lid → ko'rish va kelmaganlar — UF-7 va UF-2 («keldi / kelmadi»); hisobot bot bazasidan (4-b.), bot amoCRM'ga faqat yozadi (8-bo'lim). Javob tezligi, ko'rish → bron va kanal narxi — amoCRM'ning o'z hisobotlarida, Yangi Hayot o'zi yuritadi (TZ 8-bo'lim: «muddati o'tgan vazifalar sotuv bo'limi rahbariga amoCRM'da ko'rinadi»).
+> **Default:** TZ bo'yicha. Taqdimotdagi va'da bajarilmaydi, buni mijozga alohida aytamiz; javob kelsa, 2-jadval bo'yicha qo'shamiz. S10-a, qo'shimcha ishsiz. TZ bo'yicha: lid → ko'rish va kelmaganlar — UF-7 va UF-2 («keldi / kelmadi»); hisobot bot bazasidan (4-b.), Bot voronkasi faqat bot hodisalaridan. Javob tezligi, ko'rish → bron va kanal narxi — CRM'da, Yangi Hayot o'zi yuritadi (TZ 8-bo'lim: muddati o'tgan vazifalar sotuv bo'limi rahbariga CRM'da ko'rinadi).
+
+> **Qaror (2026-12-05, ADR 0006):** CRM — amoCRM o'rniga Reveo CRM. Bitimlar Reveo CRM'dan keshga o'qiladi (#26), lekin sotuv KPI (bosqichlar bo'yicha son, `won`, «Bron») #26 ga kirmaydi — keyingi alohida spec. Mijoz javob bermaguncha default (S10-a) amal qiladi.
 
 Javob kerak: **15-kungacha** (UF-7 15–24-kunlar).
 
@@ -156,9 +158,9 @@ Javob kerak: **5-kungacha** (katalog bilan birga).
 TZ UF-6: «amoCRM'da taklif qilinganning bitimida kim taklif qilgani ko'rsatiladi»; «tizim faqat takliflarni hisobga oladi». Bonus «uy oldi» faktiga bog'liq, lekin uni qayd etish TZ'da yo'q.
 
 - **a) (tavsiya)** Menejer admin'da qo'lda belgilaydi. +0,25 kishi-kun.
-- b) amoCRM'da bitim «Muvaffaqiyatli» bo'lganda avtomatik — faqat S10-b yoki S9-b tanlansa.
+- b) Reveo CRM'da Bitim `won` bosqichiga o'tganda avtomatik (#26 keshidan) — sotuv KPI bilan birga keyingi alohida spec'da.
 
-> **Default:** «Uy oldi» belgisi yo'q. Asos: TZ UF-6 «tizim faqat takliflarni hisobga oladi, pul operatsiyalari yo'q»; «Qabul»: admin-panelda «taklif qilinganlar ro'yxati va ularning bitimlari ko'rinadi». Bonus uchun bitim holatini menejer amoCRM'da ko'radi.
+> **Default:** «Uy oldi» belgisi yo'q. Asos: TZ UF-6 «tizim faqat takliflarni hisobga oladi, pul operatsiyalari yo'q»; «Qabul»: admin-panelda «taklif qilinganlar ro'yxati va ularning bitimlari ko'rinadi». Bonus uchun Bitim holatini menejer Reveo CRM'da yoki admin-paneldagi «Bitimlar» bo'limida ko'radi (Takliflar qatoridagi havola Bitim kartochkasini ochadi).
 
 Javob kerak: **15-kungacha**.
 
@@ -212,14 +214,14 @@ Javob kerak: **15-kungacha**.
 
 ### S17. Ko'rishga yozilish
 1. Yakshanba ko'rsatuv kunimi? TZ 2-b. — cheklovsiz; UI kit yakshanbani kulrang qilgan. **Default:** hamma 7 kun; admin'da o'chiriladi.
-2. «Keldi / kelmadi» belgisi amoCRM bitimiga izoh bo'lib yozilsinmi? **Default:** yo'q (faqat bot bazasi, hisobot va dojim uchun).
+2. «Keldi / kelmadi» belgisi CRM Bitimiga izoh bo'lib yozilsinmi? **Yopildi (ADR 0006):** yo'q — Reveo CRM API ochiq Bitimga izoh yozishni bermaydi. Belgi faqat bot bazasida (hisobot va dojim uchun).
 3. Kontakt formasida UI kitdagi «Telegram'dan olish» tugmasi kerakmi? **Default:** yo'q — telefon oxirgi arizadan o'zi to'ldiriladi.
 4. Ish vaqti (vazifa muddati uchun): **Default:** du–sh 9:00–19:00 (M11 bilan tasdiqlanadi).
 
 Javob kerak: **15-kungacha**.
 
 ### S18. «Menejer kerak» va AI arizalari
-8-bo'lim jadvalida `bot_ai` va `bot_human` bor. AI-menejer — alohida shartnoma (8-b.). Hozir mijozning matnli xabari faqat menejerlar guruhiga boradi, amoCRM'da Ariza bo'lmaydi.
+8-bo'lim jadvalida `bot_ai` va `bot_human` bor. AI-menejer — alohida shartnoma (8-b.). Hozir mijozning matnli xabari faqat menejerlar guruhiga boradi, Reveo CRM'da Ariza bo'lmaydi.
 
 - **a) (tavsiya)** Zaxira javobga «Menejer bilan bog'lanish» tugmasi qo'shiladi → `bot_human` Ariza, «Bog'lanish» vazifasi. +0,25 kishi-kun.
 - b) Ikkalasi ham AI-menejer shartnomasiga qoladi.
@@ -261,12 +263,12 @@ TZ 11-bo'lim: «Material har bir kun kechiksa, bog'liq bandni topshirish bir kun
 | № | Material | TZ | Qaysi ish (3V kunlari) | Kerak | Bloklovchi |
 |---|---|---|---|---|---|
 | M1 | Kirish: VPS, Netlify, bot va Mini App manba kodi, BotFather | 11-b. 1 | 0-bosqich (1–3) | **1-kundan oldin** | Ha — muddat shu kundan boshlanadi |
-| M2 | amoCRM: integratsiya tokeni, voronka va bosqichlar ID, test voronkasi, «Manba» maydoni | 11-b. 2 | 0-bosqich, 1-b. (1–14) | **1-kundan oldin** | Ha |
+| M2 | Reveo CRM (ADR 0006): prod API kaliti, bot Sotuv voronkasi id'si va «Qayta murojaat» sozlamasi, 4 ta Bitim field'i (Daraja, Ariza turi, Manba, Telegram), webhook — README, «Reveo CRM'ni ulash (egasi uchun)» | 11-b. 2 | 0-bosqich, 1-b. (1–14) | **1-kundan oldin** | Ha |
 | M3 | Joriy ko'rsatkichlar (oyiga arizalar, yozilishlar, kelganlar) | 1-b., 11-b. 3 | 3 oydan keyingi baholash | **1-kundan oldin** | Ishni emas, natijani o'lchashni bloklaydi |
 | M4 | Vektor logo (SVG/PDF) | 11-b. da yo'q — qo'shiladi | Dizayn (1–7) | **2-kun** | Ha (dizayn uchun); assets'da faqat PNG |
 | M5 | Loyihalar ro'yxati va holati (S11), Navoiy loyihalari ma'lumotlari (manzil, infratuzilma, foto) | 11-b. 4 | Server katalog (4–10) | **5-kun** | Ha |
 | M6 | Planirovkalar Excel'da: blok, xonalar, m², rasm, «… dan» narx, bo'sh soni (S2 ga ko'ra); Sayhun bloklari (readme bo'sh) | 11-b. 4 (o'zgartirilgan) | Katalog, planirovkalar ekrani (4–20) | **5-kun** | Ha |
-| M7 | Ko'rsatuv manzili va mas'ul har bir loyiha bo'yicha; ko'rsatuv bo'lmaydigan kunlar (bayramlar); loyiha bo'yicha amoCRM mas'ullari | 11-b. 5, 8-b. 3-qoida | 2-b. yozilish (4–14) | **4-kun** | Ha |
+| M7 | Ko'rsatuv manzili va mas'ul har bir loyiha bo'yicha; ko'rsatuv bo'lmaydigan kunlar (bayramlar). CRM mas'ullari kerak emas: Bitimni Reveo CRM robotlari tayinlaydi (ADR 0006) | 11-b. 5, 8-b. 3-qoida | 2-b. yozilish (4–14) | **4-kun** | Ha |
 | M8 | Administratorlarning Telegram ID'lari, menejerlar guruhi ID, hisobot qayerga | 11-b. 6 | 3-b., 4-b. (4–14) | **4-kun** | Ha |
 | M9 | Bank shartlari (stavka, sxema, banklar), muddatli to'lov shartlari, valyuta (S5) | 11-b. 7 | 6-b. kalkulyator (8–20) | **8-kun** | Ha |
 | M10 | Kalkulyator uchun Excel'da har sxemaga 3 ta misol | 6-b. «Qabul», 11-b. 7 | Qabul (25–30) | **20-kun** | Faqat qabulni |

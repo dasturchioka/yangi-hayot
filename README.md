@@ -17,7 +17,7 @@ apps/server     API: Fastify + PostgreSQL (pg). Biznes mantiq shu yerda.
   src/settings/       sozlamalar (administratorlar, menejerlar guruhi, salomlashish)
   src/auth/           Mini App initData tekshiruvi
   src/db/             migratsiyalar (src/db/migrations/*.ts) va migrator
-  src/adapters/       CRM (amoCRM) va Messenger (Telegram) interfeyslari + Recording* fake'lar
+  src/adapters/       Reveo CRM porti (HTTP adapter + FakeReveoCrm, ADR 0006) va Messenger (Telegram) + fake'lar
   src/clock.ts        inyeksiya qilinadigan soat, Asia/Tashkent
   test/               API testlari (Vitest + Testcontainers PostgreSQL)
 apps/bot        Telegram-bot (grammY): yupqa adapter, update → serverga event → action'lar (ADR 0002)
@@ -55,7 +55,7 @@ pnpm build
 pnpm --filter @yh/server test:watch
 ```
 
-Asosiy seam — server HTTP API (`app.inject`), haqiqiy baza, CRM/Messenger fake'lari va soxta soat bilan. Har bir test o'z bazasini oladi (migratsiya qilingan shablondan klon). Bu qoidadan ruxsat etilgan istisnolar — test infratuzilmasining o'z testlari: soat (`test/clock.test.ts`), fake'lar (`test/fakes.test.ts`) va adapter kontrakt testlari (`*.contract.test.ts`). UI uchun avtomatik test yo'q. CI (`.github/workflows/ci.yml`) har push'da typecheck, test va build qiladi.
+Asosiy seam — server HTTP API (`app.inject`), haqiqiy baza, Reveo CRM/Messenger fake'lari va soxta soat bilan. Har bir test o'z bazasini oladi (migratsiya qilingan shablondan klon). Bu qoidadan ruxsat etilgan istisnolar — test infratuzilmasining o'z testlari: soat (`test/clock.test.ts`), fake'lar (`test/fakes.test.ts`) va adapter kontrakt testlari (`*.contract.test.ts`). UI uchun avtomatik test yo'q. CI (`.github/workflows/ci.yml`) har push'da typecheck, test va build qiladi.
 
 ## Deploy
 
@@ -82,6 +82,29 @@ docker compose exec server node dist/katalog/seed-cli.js                 # boshl
 docker compose exec -it server node dist/admin/create-admin-cli.js <login> administrator "<Ism>"   # birinchi admin (parol so'raladi)
 docker compose exec server node dist/db/migrate-cli.js                   # migratsiyalar (start'da ham qo'llanadi)
 ```
+
+### Reveo CRM'ni ulash (egasi uchun)
+
+Bitimlar Reveo CRM'da (ADR 0006, shartnoma — `docs/reveo-crm-api.md`). Kalit bo'lmasa server xotiradagi soxta Reveo CRM bilan ishlaydi: Arizalar sotuv bo'limiga yetmaydi, admin-panelda «Reveo ulanmagan» banneri chiqadi. Quyidagi qiymatlar `deploy/server.env`ga yoziladi, keyin `server` qayta ishga tushiriladi. Id'larni kalit bilan `GET /pipelines` va `GET /fields` dan ham olish mumkin.
+
+1. **Kalit.** Reveo CRM → Integratsiyalar → API bo'limida prod kalit (`rcrm_…`) yarating. U bir marta ko'rsatiladi: darhol `REVEO_CRM_API_KEY`ga yozing.
+2. **To'rtta Bitim field'i.** Reveo CRM'da oching va id'larini (`fld_…`) yozing:
+
+   | Field | Turi | Variantlar | Env |
+   | --- | --- | --- | --- |
+   | Daraja | ro'yxat | issiq / iliq / sovuq | `REVEO_CRM_FIELD_DARAJA` |
+   | Ariza turi | ro'yxat | forma / kviz / ko'rish / kalkulyator / AI / menejer kerak | `REVEO_CRM_FIELD_ARIZA_TURI` |
+   | Manba | matn | — | `REVEO_CRM_FIELD_MANBA` |
+   | Telegram | matn | — | `REVEO_CRM_FIELD_TELEGRAM` |
+
+   Id'si berilmagan field yuborilmaydi.
+3. **Bot Sotuv voronkasi.** Uning sozlamalarida «Qayta murojaat → Forma, Facebook, API» uchun «Ochiq bitimi bo'lmasa — yangi» ni tanlang: shunda ochiq Bitimi bor Mijozning yangi Arizasi o'sha Bitimga tushadi. Voronka id'sini `REVEO_CRM_PIPELINE_ID`ga yozing. Kalit bor-u, bu id bo'lmasa server ishga tushmaydi.
+4. **Webhook** — `yangi-hayot-bot.uz` ishga tushgandan keyin. Unga qadar 5 daqiqalik pull'ning o'zi yetarli. Reveo CRM → Integratsiyalar → Webhook:
+   - URL: `https://yangi-hayot-bot.uz/webhooks/reveo-crm`;
+   - hodisalar — barcha 7 tasi: `deal.created`, `deal.stage_changed`, `deal.won`, `deal.lost`, `deal.fields_changed`, `deal.tags_changed`, `task.created`;
+   - voronkalar — hammasi (bo'sh qoldiring);
+   - imzo kaliti (`whsec_…`) bir marta ko'rsatiladi: `REVEO_CRM_WEBHOOK_SECRET`ga yozing. Sir yo'q bo'lsa endpoint `503` qaytaradi.
+5. **Ixtiyoriy: «uchrashuv» vazifa turi.** Reveo CRM'da bunday tur bo'lsa, id'sini `REVEO_CRM_TASK_TYPE_MEETING`ga yozing: ko'rish vazifalari shu turda qo'yiladi. Bo'lmasa — `call`.
 
 ### CD (avtomatik deploy)
 
