@@ -418,3 +418,26 @@ Xato javobi: `{ "statusCode": 400, "message": "<kod>" }`.
 - `409 stage_mismatch` va `400 required_fields` foydalanuvchiga tushunarli xabar bo'lib chiqadi.
 - Bot Arizasi Reveo CRM'ning «Kiruvchi arizalar» qismiga tushadi va qayta yuborilganda ikkinchi Bitim
   ochilmaydi.
+
+## Ilova: javob shakllari (`design.md` §6j dan)
+
+Yuqoridagi bo'limlarda ko'rsatilmagan javob shakllari. Manba: `reveo-crm` repo'si, `docs/design.md` §6j
+(«`/api/v1` that acts» va «Two-way `/api/v1`», 2026-12-05).
+
+- `GET /members` → `{ "members": [{ "id", "name", "email", "role", "active" }] }`, avval faollari.
+- `GET /fields` → `{ "fields": [{ "id", "name", "type", "options", "entity": "deal" | "contact",
+  "requiredStageIds", "groupName" }] }`, akkauntdagi tartibda.
+- `POST /deals/lookup` `{ "phones": [...] }` → `{ "deals": { "<yuborilgan telefon>": [Deal, …] } }`.
+  Kalit telefon aynan yuborilgandek; o'qib bo'lmaydigan raqam tashlab yuboriladi, qolganlari Bitimi
+  bo'lmasa ham `[]` bilan keladi. Har kalitga eng yangi 5 tagacha Bitim (`createdAt` bo'yicha), rad
+  etilganlarsiz. Bu yerdagi `Deal` qisqa: `{ id, title, pipelineId, stage: { id, name, kind },
+  assignee: { id, name } | null, inbox, source, createdAt, updatedAt, closedAt, openTasks }`
+  (`fields`, `tags` va `contact` yo'q).
+- `POST /deals/:id/tasks` → `201` (yoki takror bo'lsa `200`): `{ id, text, type, dueAt, doneAt, assigneeId,
+  deal: { id, title, contactName }, status: "created" | "existing" }`.
+- `PATCH /deals/:id` da bo'sh yoki qator bo'lmagan `stageId` → `400 stage_required`.
+- `required_fields` xatosi: `{ "statusCode": 400, "message": "required_fields", "details": { "stageId",
+  "stageName", "fields": [{ "id", "name", "type", "entity" }] } }`. Kontakt field'lari Bitim kontaktidan
+  hisoblanadi.
+- `PATCH /contacts/:id` da `name` ham, `phones` ham bo'lmasa → `400 nothing_to_change`; boshqa akkaunt
+  kontakti → `404 contact_not_found`. Kontakt tahriri uning Bitimlarining `updatedAt` vaqtini o'zgartirmaydi.
