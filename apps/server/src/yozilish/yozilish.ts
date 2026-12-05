@@ -1,11 +1,14 @@
 import type { AdminYozilishDto, Daraja, Davomat, Lang, YozilishDto, YozilishHolati } from '@yh/shared';
 import type pg from 'pg';
-import type { Crm } from '../adapters/crm/crm';
 import type { Messenger } from '../adapters/messenger/messenger';
+import type { ReveoCrm } from '../adapters/reveo/reveo-crm';
 import { ArizaKontekstError, CRM_RETRY_EVERY_MS, CRM_RETRY_FOR_MS, type Arizalar } from '../ariza/ariza';
 import { formatSom } from '../ariza/note';
+import { addWorkingMinutes } from '../ariza/working-hours';
 import { addDays, tashkentInstant, toTashkent, type Clock } from '../clock';
+import type { ReveoSettings } from '../config';
 import { yozilishHodisasi } from '../hodisa/hodisa';
+import { upsertDeal } from '../reveo/kesh';
 import { getSetting } from '../settings/settings';
 import { slotBormi } from './slotlar';
 
@@ -63,11 +66,11 @@ export interface NewYozilish {
 }
 
 export interface Yozilishlar {
-  /** Books a visit: an Ariza `visit` (CRM Bitim + «Uchrashuv» task) and a note to the managers group. */
+  /** Books a visit: an Ariza `visit` (Reveo CRM lead + «Uchrashuv» task) and a note to the managers group. */
   create(input: NewYozilish): Promise<{ id: number; duplicate: boolean }>;
-  /** Moves the Mijoz's own booking to another offered slot. */
+  /** Moves the Mijoz's own booking to another offered slot: a new task at the new time (and the Bitim title, if this booking opened it). */
   kochir(telegramId: string, id: number, sana: string, vaqt: string): Promise<void>;
-  /** Cancels the Mijoz's own booking: CRM task closed + note, Bitim stays open. */
+  /** Cancels the Mijoz's own booking: a call task on the Bitim, which stays open (its old task is closed by hand). */
   bekor(telegramId: string, id: number): Promise<void>;
   /** The Mijoz's bookings: upcoming (soonest first), then the rest (newest first). */
   ofMijoz(telegramId: string, lang: Lang): Promise<YozilishDto[]>;
@@ -79,14 +82,15 @@ export interface Yozilishlar {
   setDavomat(id: number, davomat: Davomat | null, admin: { id: number; nomi: string }): Promise<AdminYozilishDto>;
   /** Subscribe to davomat changes. A failing listener is logged, never breaks the mark. */
   onDavomat(listener: (e: DavomatHodisa) => void | Promise<void>): void;
-  /** Job: pushes moves / cancellations to the CRM (after the Ariza itself is there), retrying for 24 h. */
+  /** Job: pushes moves / cancellations to Reveo CRM (after the Ariza itself is there), retrying for 24 h. */
   syncCrm(yozilishId?: number): Promise<void>;
 }
 
 export interface YozilishDeps {
   db: pg.Pool;
   clock: Clock;
-  crm: Crm;
+  reveo: ReveoCrm;
+  config: { reveo: ReveoSettings };
   messenger: Messenger;
   arizalar: Arizalar;
   log?: { warn(obj: object, msg: string): void; error(obj: object, msg: string): void };
@@ -165,7 +169,8 @@ function planirovkaMatni(r: Row): string | null {
 }
 
 export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
-  const { db, clock, crm, messenger, arizalar } = deps;
+  const { db, clock, reveo, messenger, arizalar } = deps;
+  const settings = deps.config.reveo;
   const listeners: Array<(e: DavomatHodisa) => void | Promise<void>> = [];
 
   async function load(where: string, params: unknown[]): Promise<Row[]> {
@@ -301,9 +306,10 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
     if (!slotBormi(now, await getSetting(db, 'yozilish'), sana, vaqt)) throw new YozilishSlotError('slot');
 
     await db.query('UPDATE yozilish SET vaqt = $2, kochirildi = kochirildi + 1, updated_at = $3 WHERE id = $1', [id, at, now]);
-    // Not delivered yet → the delivery itself uses the new time and name.
+    // Not delivered yet → the delivery itself uses the new time and title.
     await arizalar.setTaskDue(r.ariza_id, at, bitimNomi(r.loyiha_nomi, at, r.name));
-    await outbox(id, 'kochirish', r.vaqt, at, now);
+    // The lead has not gone out yet: it goes with the new title and its task with the new time, nothing more to send.
+    if ((await arizalar.crmIds(r.ariza_id))?.bitimId) await outbox(id, 'kochirish', r.vaqt, at, now);
     await toGroup(
       [`🔁 Ko'rish ko'chirildi #${id}`, `Eski vaqt: ${vaqtMatni(r.vaqt)}`, `Yangi vaqt: ${vaqtMatni(at)}`, ...tafsilot(r)].join(
         '\n',
@@ -340,7 +346,7 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
     vaqt: Date;
     created_at: Date;
     task_done: boolean;
-    note_added: boolean;
+    task_due_at: Date | null;
   }
 
   async function syncCrm(yozilishId?: number): Promise<void> {
@@ -353,7 +359,7 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
           AND o.id IN (SELECT id FROM yozilish_crm
                         WHERE status = 'pending' AND next_attempt_at <= $1 AND ($3::int IS NULL OR yozilish_id = $3)
                         ORDER BY id FOR UPDATE SKIP LOCKED)
-        RETURNING o.id, o.yozilish_id, y.ariza_id, o.amal, o.oldingi_vaqt, o.vaqt, o.created_at, o.task_done, o.note_added`,
+        RETURNING o.id, o.yozilish_id, y.ariza_id, o.amal, o.oldingi_vaqt, o.vaqt, o.created_at, o.task_done, o.task_due_at`,
       [now, new Date(now.getTime() + CRM_RETRY_EVERY_MS), yozilishId ?? null],
     );
     const blocked = new Set<number>(); // a booking's changes go in order
@@ -371,26 +377,40 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
       await db.query(`UPDATE yozilish_crm SET status = 'failed', last_error = 'ariza_failed' WHERE id = $1`, [o.id]);
       return true;
     }
-    if (ids.status !== 'sent' || !ids.bitimId || !ids.taskId) return false; // wait for the Ariza's own delivery
+    if (ids.status !== 'sent' || !ids.bitimId) return false; // wait for the Ariza's own delivery
+    const bitimId = ids.bitimId;
 
     const r = (await load('y.id = $1', [o.yozilish_id]))[0]!;
     try {
+      // Reveo CRM cannot move or close a task: the old one stays for the Menejer to close, a new one is added.
       if (!o.task_done) {
         if (o.amal === 'kochirish') {
-          await crm.rescheduleTask(ids.taskId, o.vaqt);
-          if (ids.bitimCreated) await crm.renameBitim(ids.bitimId, bitimNomi(r.loyiha_nomi, o.vaqt, r.name));
+          // Only a Bitim this booking opened carries its time in the title; a joined Bitim keeps its own.
+          if (ids.leadStatus === 'created') {
+            const deal = await reveo.patchDeal(bitimId, { title: bitimNomi(r.loyiha_nomi, o.vaqt, r.name) });
+            await upsertDeal(db, deal, clock.now());
+          }
+          await reveo.createTask(bitimId, {
+            text: `Ko'rish ko'chirildi: ${vaqtMatni(o.oldingi_vaqt)} → ${vaqtMatni(o.vaqt)}`,
+            dueAt: o.vaqt.toISOString(),
+            ...(settings.taskTypeMeeting ? { type: settings.taskTypeMeeting } : {}),
+            ref: `yozilish-${o.yozilish_id}`,
+          });
         } else {
-          await crm.closeTask(ids.taskId, "Mijoz ko'rishni bekor qildi");
+          let dueAt = o.task_due_at;
+          if (!dueAt) {
+            const due = await getSetting(db, 'crmTaskDue');
+            dueAt = addWorkingMinutes(now, due.minutes, due.workingHours);
+            // Stored before the call: a retry sends the same time, so Reveo CRM answers `existing`.
+            await db.query('UPDATE yozilish_crm SET task_due_at = $2 WHERE id = $1', [o.id, dueAt]);
+          }
+          await reveo.createTask(bitimId, {
+            text: "Mijoz ko'rishni bekor qildi — qo'ng'iroq qiling",
+            dueAt: dueAt.toISOString(),
+            ref: `yozilish-${o.yozilish_id}`,
+          });
         }
         await db.query('UPDATE yozilish_crm SET task_done = true WHERE id = $1', [o.id]);
-      }
-      if (!o.note_added) {
-        const text =
-          o.amal === 'kochirish'
-            ? `Ko'rish ko'chirildi (yozilish #${o.yozilish_id}): ${vaqtMatni(o.oldingi_vaqt)} → ${vaqtMatni(o.vaqt)}`
-            : `Mijoz ko'rishni bekor qildi (yozilish #${o.yozilish_id}): ${vaqtMatni(o.oldingi_vaqt)}. Bitim ochiq qoladi.`;
-        await crm.addNote(ids.bitimId, text);
-        await db.query('UPDATE yozilish_crm SET note_added = true WHERE id = $1', [o.id]);
       }
       await db.query(
         `UPDATE yozilish_crm SET status = 'sent', attempts = attempts + 1, last_error = NULL WHERE id = $1`,
@@ -399,7 +419,7 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
       return true;
     } catch (error) {
       const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-      deps.log?.warn({ yozilishId: o.yozilish_id, err: message }, 'yozilish change not delivered to CRM');
+      deps.log?.warn({ yozilishId: o.yozilish_id, err: message }, 'yozilish change not delivered to Reveo CRM');
       const giveUp = now.getTime() - o.created_at.getTime() >= CRM_RETRY_FOR_MS;
       await db.query(
         `UPDATE yozilish_crm SET attempts = attempts + 1, last_error = $2, status = $3, next_attempt_at = $4 WHERE id = $1`,
@@ -408,7 +428,7 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
       if (giveUp) {
         const what = o.amal === 'kochirish' ? `ko'chirish (${vaqtMatni(o.oldingi_vaqt)} → ${vaqtMatni(o.vaqt)})` : 'bekor qilish';
         await toGroup(
-          [`❌ amoCRM'da 24 soat davomida yangilanmadi — qo'lda kiriting: yozilish #${o.yozilish_id}, ${what}`, ...tafsilot(r)].join(
+          [`❌ Reveo CRM'da 24 soat davomida yangilanmadi — qo'lda kiriting: yozilish #${o.yozilish_id}, ${what}`, ...tafsilot(r)].join(
             '\n',
           ),
         );

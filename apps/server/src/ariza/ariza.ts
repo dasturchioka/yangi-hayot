@@ -1,22 +1,18 @@
 import type { ArizaDto, ArizaTuri, Shahar, XonadonHolati } from '@yh/shared';
 import type pg from 'pg';
-import type { Crm } from '../adapters/crm/crm';
-import { CrmAuthError } from '../adapters/crm/crm';
 import type { Messenger } from '../adapters/messenger/messenger';
+import { CrmAuthError } from '../adapters/reveo/errors';
+import type { ReveoCrm, ReveoDeal, ReveoLead, ReveoLeadResult } from '../adapters/reveo/reveo-crm';
 import type { Clock } from '../clock';
+import type { ReveoSettings } from '../config';
 import { arizaHodisasi } from '../hodisa/hodisa';
 import { SHARED_MANBA } from '../mijoz/manba';
 import { recordShaharQiziqish } from '../mijoz/shahar-qiziqish';
 import { getSetting, setSetting } from '../settings/settings';
-import {
-  boshqaDarajalar,
-  issiqMuddat,
-  issiqVazifaniOl,
-  issiqVazifaniQaytar,
-  mijozDarajasi,
-} from '../skoring/skoring';
+import { upsertDeal } from '../reveo/kesh';
+import { issiqMuddat, issiqVazifaniOl, issiqVazifaniQaytar, mijozDarajasi } from '../skoring/skoring';
 import { taklifQilganLines } from '../taklif/taklif';
-import { knownCrmContact, knownPhone } from './legacy';
+import { knownPhone } from './legacy';
 import { arizaNote, type ArizaKontekst } from './note';
 import { ARIZA_TURI, TASK_TEXT } from './turlar';
 import { addWorkingMinutes } from './working-hours';
@@ -41,13 +37,11 @@ export interface NewAriza {
   manba?: string;
   /** Type-specific lines for the CRM note (quiz answers, calculation, booking date, AI summary…). */
   izoh?: string[];
-  /** Extra Bitim tags besides the type tag and the Manba (e.g. Daraja). */
-  tags?: string[];
   /** Task deadline. Default: `crmTaskDue` working minutes from now. Booking passes the visit time. */
   taskDueAt?: Date;
   /** Raw data kept with the Ariza (for reports); not sent to the CRM. */
   payload?: unknown;
-  /** Name of the Bitim if one has to be created (booking: «Ko'rish: …»). Default: «<ism> — <loyiha>». */
+  /** Title of the lead, i.e. of the Bitim if one is created (booking: «Ko'rish: …»). Default: «<ism> — <loyiha>». */
   bitimNomi?: string;
 }
 
@@ -79,12 +73,13 @@ export const ARIZA_REPEAT_WINDOW_MS = 10 * 60_000;
 export interface ArizaDeps {
   db: pg.Pool;
   clock: Clock;
-  crm: Crm;
+  reveo: ReveoCrm;
+  config: { reveo: ReveoSettings };
   messenger: Messenger;
   log?: { warn(obj: object, msg: string): void; error(obj: object, msg: string): void };
   /**
    * Mijoz skoringi (Daraja; #18): recomputes the Mijoz's Daraja after the Ariza is
-   * stored; the delivery then writes it as a Bitim tag (issiq → 5-minute call).
+   * stored; the delivery then writes it into the Bitim's Daraja field (issiq → 5-minute call).
    */
   skoring?: { arizaOldidan(telegramId: string): Promise<void> };
 }
@@ -98,18 +93,17 @@ export interface Arizalar {
   create(input: NewAriza): Promise<CreatedAriza>;
   /** The Mijoz's own Arizalar, newest first. */
   ofMijoz(telegramId: string): Promise<ArizaDto[]>;
-  /** CRM IDs of a delivered Ariza (booking reschedule / cancel need the Bitim and task). */
+  /** Reveo CRM state of an Ariza (a moved / cancelled booking needs its Bitim). */
   crmIds(id: number): Promise<{
-    contactId: string | null;
+    /** The Bitim (`dl_…`) the lead went to; null until `POST /leads` answered. */
     bitimId: string | null;
-    taskId: string | null;
-    /** True when this Ariza created the Bitim (not added to an open one). */
-    bitimCreated: boolean;
+    /** `created`: this Ariza opened the Bitim (only then a moved booking renames it). */
+    leadStatus: ReveoLeadResult['status'] | null;
     status: 'pending' | 'sent' | 'failed';
   } | null>;
   /**
-   * A moved booking: the task deadline and the new-Bitim name used by a delivery
-   * that has not happened yet. Already delivered tasks are moved by the caller.
+   * A moved booking: the task deadline and the lead title used by a delivery
+   * that has not happened yet. A delivered booking gets a new task from the caller.
    */
   setTaskDue(id: number, dueAt: Date, bitimNomi?: string): Promise<void>;
   /** Job: retries every Ariza whose next attempt is due. */
@@ -127,20 +121,21 @@ interface Row {
   manba: string;
   kontekst: ArizaKontekst | null;
   izoh: string[];
-  tags: string[];
   task_due_at: Date | null;
   crm_bitim_nomi: string | null;
   created_at: Date;
   crm_contact_id: string | null;
   crm_bitim_id: string | null;
-  crm_note_added: boolean;
+  crm_lead_status: ReveoLeadResult['status'] | null;
   crm_task_id: string | null;
+  crm_task_due_at: Date | null;
   group_notified: boolean;
   username: string | null;
 }
 
 export function createArizalar(deps: ArizaDeps): Arizalar {
-  const { db, clock, crm, messenger } = deps;
+  const { db, clock, reveo, messenger } = deps;
+  const settings = deps.config.reveo;
   const lock = keyedMutex();
 
   async function create(input: NewAriza): Promise<CreatedAriza> {
@@ -189,9 +184,9 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
 
       const { rows } = await db.query<{ id: number }>(
         `INSERT INTO ariza (mijoz_id, tur, name, phone, lang, first_manba, manba, loyiha_id, planirovka_id,
-                            kontekst, izoh, tags, task_due_at, payload, created_at, crm_next_attempt_at, crm_bitim_nomi,
+                            kontekst, izoh, task_due_at, payload, created_at, crm_next_attempt_at, crm_bitim_nomi,
                             xonadon_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
          RETURNING id`,
         [
           input.telegramId,
@@ -205,7 +200,6 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
           kontekst?.planirovka?.id ?? null,
           kontekst ? JSON.stringify(kontekst) : null,
           izoh,
-          input.tags ?? [],
           input.taskDueAt ?? null,
           input.payload === undefined ? null : JSON.stringify(input.payload),
           now,
@@ -225,72 +219,59 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
     });
   }
 
-  /** One delivery attempt. Steps already done (stored IDs) are not repeated. */
+  /**
+   * One delivery attempt. Steps already done (stored IDs) are not repeated, and
+   * each step is safe to repeat: the lead's `externalId` answers `duplicate`,
+   * a task with the same text and time answers `existing`.
+   */
   async function deliver(id: number): Promise<void> {
     const row = await loadRow(id);
     if (!row) return;
     try {
-      let contactId = row.crm_contact_id;
-      if (!contactId) {
-        // 8-bo'lim, 1-qoida: by phone, then by Telegram ID — first the contact the
-        // bot database already links to this Mijoz (incl. the old bot), then the CRM's own field.
-        contactId =
-          (row.phone ? (await crm.findContact({ phone: row.phone }))?.id : undefined) ??
-          (await knownCrmContact(db, row.mijoz_id)) ??
-          (await crm.findContact({ telegramId: row.mijoz_id }))?.id ??
-          (await crm.createContact({ name: row.name, phone: row.phone ?? undefined, telegramId: row.mijoz_id })).id;
-        await db.query('UPDATE ariza SET crm_contact_id = $2 WHERE id = $1', [id, contactId]);
-      }
+      // Daraja (#18) is the Mijoz's current one, not the one at creation: a retry never brings back an old one.
+      const daraja = await mijozDarajasi(db, row.mijoz_id);
 
       let bitimId = row.crm_bitim_id;
-      let responsibleUserId = row.kontekst?.loyiha.responsibleId ?? undefined;
       if (!bitimId) {
-        const open = await crm.findOpenBitim(contactId);
-        const bitim =
-          open ??
-          (await crm.createBitim({
-            contactId,
-            name: row.crm_bitim_nomi ?? bitimName(row),
-            responsibleUserId,
-          }));
-        bitimId = bitim.id;
-        responsibleUserId = bitim.responsibleUserId ?? responsibleUserId;
-        await db.query('UPDATE ariza SET crm_bitim_id = $2, crm_bitim_created = $3 WHERE id = $1', [id, bitimId, !open]);
+        const lead = await reveo.createLead(leadOf(row, daraja));
+        bitimId = lead.id;
+        await db.query('UPDATE ariza SET crm_bitim_id = $2, crm_lead_status = $3 WHERE id = $1', [id, lead.id, lead.status]);
       }
 
-      const turi = ARIZA_TURI[row.tur];
-      // Daraja (#18) is the Mijoz's current one, not the one at creation: a retry never brings back an old tag.
-      const daraja = await mijozDarajasi(db, row.mijoz_id);
-      await crm.addTags(bitimId, [turi.tag, row.manba, ...row.tags, ...(daraja ? [daraja] : [])]);
-      if (daraja) await crm.removeTags(bitimId, boshqaDarajalar(daraja));
-      await crm.setManba(bitimId, row.manba);
-      if (!row.crm_note_added) {
-        await crm.addNote(bitimId, arizaNote(row));
-        await db.query('UPDATE ariza SET crm_note_added = true WHERE id = $1', [id]);
+      const deal = await reveo.getDeal(bitimId);
+      await upsertDeal(db, deal, clock.now());
+      if (deal.contact && deal.contact.id !== row.crm_contact_id) {
+        await db.query('UPDATE ariza SET crm_contact_id = $2 WHERE id = $1', [id, deal.contact.id]);
       }
+      await darajaniYoz(deal, daraja);
+
+      const turi = ARIZA_TURI[row.tur];
+      const kim = [row.name, row.phone].filter(Boolean).join(', ');
       if (!row.crm_task_id) {
-        // An issiq Mijoz is called within 5 minutes (setting), and that call is the issiq task.
-        const issiqCall = daraja === 'issiq' && turi.task === 'call' && !row.task_due_at;
-        if (issiqCall) await issiqVazifaniOl(db, row.mijoz_id);
-        const dueAt = row.task_due_at ?? (issiqCall ? await issiqMuddat(db, clock.now()) : await defaultDueAt());
-        const task = await crm.createTask({
-          bitimId,
-          kind: turi.task,
-          text: `${TASK_TEXT[turi.task]}: ${turi.nomi} — ${[row.name, row.phone].filter(Boolean).join(', ')}`,
-          dueAt,
-          responsibleUserId,
+        let dueAt = row.task_due_at ?? row.crm_task_due_at;
+        if (!dueAt) {
+          // An issiq Mijoz is called within 5 minutes (setting), and that call is the issiq task.
+          const issiqCall = daraja === 'issiq' && turi.task === 'call';
+          if (issiqCall) await issiqVazifaniOl(db, row.mijoz_id);
+          dueAt = issiqCall ? await issiqMuddat(db, clock.now()) : await defaultDueAt();
+          // Stored before the call: a retry sends the same time, so Reveo CRM answers `existing`.
+          await db.query('UPDATE ariza SET crm_task_due_at = $2 WHERE id = $1', [id, dueAt]);
+        }
+        const task = await reveo.createTask(bitimId, {
+          text: `${TASK_TEXT[turi.task]}: ${turi.nomi} — ${kim}`,
+          dueAt: dueAt.toISOString(),
+          ...(turi.task === 'meeting' && settings.taskTypeMeeting ? { type: settings.taskTypeMeeting } : {}),
+          ref: `ariza-${id}`,
         });
         await db.query('UPDATE ariza SET crm_task_id = $2 WHERE id = $1', [id, task.id]);
       }
       if (daraja === 'issiq' && (await issiqVazifaniOl(db, row.mijoz_id))) {
         // Became issiq with a booking / «Menejer kerak»: their own task is not a 5-minute call.
         try {
-          await crm.createTask({
-            bitimId,
-            kind: 'call',
-            text: `${TASK_TEXT.call}: Issiq Mijoz — ${[row.name, row.phone].filter(Boolean).join(', ')}`,
-            dueAt: await issiqMuddat(db, clock.now()),
-            responsibleUserId,
+          await reveo.createTask(bitimId, {
+            text: `${TASK_TEXT.call}: Issiq Mijoz — ${kim}`,
+            dueAt: (await issiqMuddat(db, clock.now())).toISOString(),
+            ref: `ariza-${id}`,
           });
         } catch (error) {
           await issiqVazifaniQaytar(db, row.mijoz_id);
@@ -310,6 +291,39 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
     }
   }
 
+  /**
+   * `POST /leads` of the Ariza. Fields only by the ids that are set
+   * (REVEO_CRM_FIELD_*); a phone-less Ariza goes without a phone.
+   */
+  function leadOf(row: Row, daraja: string | null): ReveoLead {
+    const ids = settings.fields;
+    const fields: Record<string, unknown> = {};
+    if (ids.daraja && daraja) fields[ids.daraja] = daraja;
+    if (ids.arizaTuri) fields[ids.arizaTuri] = ARIZA_TURI[row.tur].nomi;
+    if (ids.manba) fields[ids.manba] = row.manba;
+    if (ids.telegram) fields[ids.telegram] = telegramMatni(row);
+    return {
+      name: row.name,
+      ...(row.phone ? { phone: row.phone } : {}),
+      title: row.crm_bitim_nomi ?? bitimName(row),
+      comment: arizaNote(row),
+      ...(settings.pipelineId ? { pipelineId: settings.pipelineId } : {}),
+      externalId: `ariza-${row.id}`,
+      utm: { source: row.manba },
+      ...(Object.keys(fields).length > 0 ? { fields } : {}),
+    };
+  }
+
+  /**
+   * A lead that joined an open Bitim does not change its fields: the Mijoz's
+   * current Daraja is written into that Bitim here (also when it changed between retries).
+   */
+  async function darajaniYoz(deal: ReveoDeal, daraja: string | null): Promise<void> {
+    const fieldId = settings.fields.daraja;
+    if (!fieldId || !daraja || deal.stage.kind !== 'open' || deal.fields[fieldId] === daraja) return;
+    await upsertDeal(db, await reveo.patchDeal(deal.id, { fields: { [fieldId]: daraja } }), clock.now());
+  }
+
   async function onFailure(row: Row, error: unknown): Promise<void> {
     const now = clock.now();
     const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -325,16 +339,16 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
     if (error instanceof CrmAuthError && !(await getSetting(db, 'crmAuthAlertedAt'))) {
       await setSetting(db, 'crmAuthAlertedAt', now.toISOString(), now);
       await toAdmins(
-        "🔐 amoCRM avtorizatsiya xatosi: token yoki OAuth'ni tekshiring.\n" +
-          "Arizalar bazada saqlanmoqda va 24 soat davomida qayta yuboriladi.",
+        '🔐 Reveo CRM kaliti ishlamayapti: REVEO_CRM_API_KEY ni tekshiring.\n' +
+          'Arizalar bazada saqlanmoqda va 24 soat davomida qayta yuboriladi.',
       );
     }
     if (!row.group_notified) {
-      await toGroup(`⚠️ amoCRM'ga yuborilmadi, qayta urinilmoqda (Ariza #${row.id})\n\n${arizaNote(row)}`);
+      await toGroup(`⚠️ Reveo CRM'ga yuborilmadi, qayta urinilmoqda (Ariza #${row.id})\n\n${arizaNote(row)}`);
       await db.query('UPDATE ariza SET group_notified = true WHERE id = $1', [row.id]);
     }
     if (giveUp) {
-      const text = `❌ Ariza #${row.id} 24 soat davomida amoCRM'ga yuborilmadi — qo'lda kiriting.\n\n${arizaNote(row)}`;
+      const text = `❌ Ariza #${row.id} 24 soat davomida Reveo CRM'ga yuborilmadi — qo'lda kiriting.\n\n${arizaNote(row)}`;
       await toGroup(text);
       await toAdmins(text);
     }
@@ -406,22 +420,12 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
 
   async function crmIds(id: number) {
     const { rows } = await db.query<{
-      crm_contact_id: string | null;
       crm_bitim_id: string | null;
-      crm_task_id: string | null;
-      crm_bitim_created: boolean;
+      crm_lead_status: ReveoLeadResult['status'] | null;
       crm_status: 'pending' | 'sent' | 'failed';
-    }>('SELECT crm_contact_id, crm_bitim_id, crm_task_id, crm_bitim_created, crm_status FROM ariza WHERE id = $1', [id]);
+    }>('SELECT crm_bitim_id, crm_lead_status, crm_status FROM ariza WHERE id = $1', [id]);
     const r = rows[0];
-    return r
-      ? {
-          contactId: r.crm_contact_id,
-          bitimId: r.crm_bitim_id,
-          taskId: r.crm_task_id,
-          bitimCreated: r.crm_bitim_created,
-          status: r.crm_status,
-        }
-      : null;
+    return r ? { bitimId: r.crm_bitim_id, leadStatus: r.crm_lead_status, status: r.crm_status } : null;
   }
 
   async function setTaskDue(id: number, dueAt: Date, bitimNomi?: string): Promise<void> {
@@ -459,6 +463,11 @@ async function sharerLines(db: pg.Pool, telegramId: string): Promise<string[]> {
 
 function bitimName(row: Row): string {
   return [row.name, row.kontekst?.loyiha.nomi ?? 'Telegram bot'].join(' — ');
+}
+
+/** The «Telegram» field: `@username · tg://user?id=<id>` (the link alone without a username). */
+function telegramMatni(row: Row): string {
+  return [row.username ? `@${row.username}` : null, `tg://user?id=${row.mijoz_id}`].filter(Boolean).join(' · ');
 }
 
 /** An Ariza on a Loyiha (or its Planirovka / Xonadon) counts as interest in the Loyiha's city. */

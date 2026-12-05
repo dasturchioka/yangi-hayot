@@ -1,8 +1,11 @@
 import type { YozilishSlotlarResponse } from '@yh/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CrmUnavailableError } from '../src/adapters/reveo/errors';
+import { FAKE_REVEO } from '../src/adapters/reveo/fake-reveo-crm';
 import { setSetting } from '../src/settings/settings';
 import { blok, seedLoyiha } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar, vazifalar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const aziz = { id: 700000001, first_name: 'Aziz', username: 'aziz_k', language_code: 'uz' };
@@ -78,7 +81,6 @@ async function loyiha(overrides: Parameters<typeof seedLoyiha>[1] = {}) {
     bloklar: [blok('B', [{ xonalar: 2, maydon: 54.5, boshlangichNarx: 455_500_000 }])],
     ...overrides,
   });
-  await t.db.query(`UPDATE loyiha SET crm_responsible_id = '777' WHERE id = $1`, [l.id]);
   return { id: l.id, planirovkaId: l.bloklar[0]!.planirovkalar[0]!.id };
 }
 
@@ -91,7 +93,7 @@ describe('booking', () => {
     await setSetting(t.db, 'managersGroupId', GROUP, t.clock.now());
   });
 
-  it("creates a «Ko'rish» Bitim with a «Uchrashuv» task at the visit time for the Loyiha mas'ul", async () => {
+  it("sends a «Ko'rish» lead with a meeting-type «Uchrashuv» task at the visit time", async () => {
     const l = await loyiha();
 
     const res = await yozil({
@@ -116,36 +118,34 @@ describe('booking', () => {
       manzil: "Mirzo Ulug'bek tumani",
       ozgartirsaBoladi: true,
     });
-    expect(t.crm.bitimlar).toHaveLength(1);
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.name).toBe("Ko'rish: Jozibali Maskan, 25.11.2026 12:00 — Aziz");
-    expect(bitim.responsibleUserId).toBe('777');
-    expect(bitim.tags).toContain('bot_visit');
-    expect(bitim.notes[0]).toContain("Ko'rish vaqti: 25.11.2026 (chorshanba) 12:00");
-    expect(t.crm.tasks).toEqual([
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim!.title).toBe("Ko'rish: Jozibali Maskan, 25.11.2026 12:00 — Aziz");
+    expect(bitim!.fields[FAKE_REVEO.fields.arizaTuri]).toBe("Ko'rishga yozilish");
+    expect(bitim!.notes[0]).toContain("Ko'rish vaqti: 25.11.2026 (chorshanba) 12:00");
+    expect(bitim!.tasks).toEqual([
       expect.objectContaining({
-        bitimId: bitim.id,
-        kind: 'meeting',
-        dueAt: new Date('2026-11-25T07:00:00Z'),
-        responsibleUserId: '777',
-        closed: false,
+        type: FAKE_REVEO.taskTypes.meeting,
+        dueAt: '2026-11-25T07:00:00.000Z',
+        assigneeId: null,
+        doneAt: null,
       }),
     ]);
-    expect(t.crm.tasks[0]!.text).toMatch(/^Uchrashuv: /);
+    expect(bitim!.tasks[0]!.text).toMatch(/^Uchrashuv: /);
   });
 
-  it('adds the booking to the open Bitim instead of creating one', async () => {
+  it('a Mijoz with an open Bitim: the booking joins it, the Bitim keeps its title', async () => {
     const l = await loyiha();
-    t.crm.contacts.push({ id: '5550001', name: 'Aziz', phone: '+998901234567' });
-    t.crm.bitimlar.push({ id: '9001', contactId: '5550001', name: 'Eski bitim', open: true, tags: [], notes: [] });
+    const contact = t.reveo.addContact({ name: 'Aziz', phones: ['+998901234567'] });
+    const eski = t.reveo.addDeal({ title: 'Eski bitim', contactId: contact.id });
 
     const res = await yozil({ loyihaId: l.id, sana: '2026-11-24', vaqt: '09:00', name: 'Aziz', phone: '901234567' });
 
     expect(res.statusCode).toBe(201);
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.name).toBe('Eski bitim');
-    expect(t.crm.tasks).toEqual([
-      expect.objectContaining({ bitimId: '9001', kind: 'meeting', dueAt: new Date('2026-11-24T04:00:00Z') }),
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(bitimlar(t.reveo)[0]).toMatchObject({ id: eski.id, title: 'Eski bitim' });
+    expect(vazifalar(t.reveo)).toEqual([
+      expect.objectContaining({ type: FAKE_REVEO.taskTypes.meeting, dueAt: '2026-11-24T04:00:00.000Z' }),
     ]);
   });
 
@@ -186,7 +186,7 @@ describe('booking', () => {
     expect((await yozil({ ...body, loyihaId: 99999 })).statusCode).toBe(400);
     const l = await loyiha();
     expect((await yozil({ ...body, loyihaId: l.id, phone: '12' })).json()).toEqual({ error: 'phone' });
-    expect(t.crm.calls).toHaveLength(0);
+    expect(t.reveo.calls).toHaveLength(0);
   });
 
   it('a double tap books once', async () => {
@@ -196,7 +196,7 @@ describe('booking', () => {
     const second = await yozil(body);
     expect(second.statusCode).toBe(200);
     expect(second.json().yozilish.id).toBe(first.json().yozilish.id);
-    expect(t.crm.tasks).toHaveLength(1);
+    expect(vazifalar(t.reveo)).toHaveLength(1);
   });
 });
 
@@ -215,53 +215,69 @@ function bekor(id: number, user: TelegramTestUser = aziz) {
   return t.app.inject({ method: 'POST', url: `/api/yozilishlar/${id}/bekor`, headers: auth(user) });
 }
 
+const KOCHIRILDI = "Ko'rish ko'chirildi: 25.11.2026 (chorshanba) 12:00 → 26.11.2026 (payshanba) 15:00";
+const BEKOR = "Mijoz ko'rishni bekor qildi — qo'ng'iroq qiling";
+
 describe('moving and cancelling', () => {
   beforeEach(async () => {
     await setSetting(t.db, 'managersGroupId', GROUP, t.clock.now());
   });
 
-  it('moving updates the task date, the Bitim name and adds a note; managers are told', async () => {
+  it('moving renames the Bitim this booking opened and adds a meeting task at the new time; managers are told', async () => {
     const id = await booked();
 
     const res = await kochir(id, '2026-11-26', '15:00');
 
     expect(res.statusCode).toBe(200);
     expect(res.json().yozilish).toMatchObject({ sana: '2026-11-26', vaqt: '15:00', holat: 'faol' });
-    expect(t.crm.tasks).toHaveLength(1);
-    expect(t.crm.tasks[0]).toMatchObject({ dueAt: new Date('2026-11-26T10:00:00Z'), closed: false });
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.name).toBe("Ko'rish: Jozibali Maskan, 26.11.2026 15:00 — Aziz");
-    expect(bitim.notes.at(-1)).toBe(
-      `Ko'rish ko'chirildi (yozilish #${id}): 25.11.2026 (chorshanba) 12:00 → 26.11.2026 (payshanba) 15:00`,
-    );
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim!.title).toBe("Ko'rish: Jozibali Maskan, 26.11.2026 15:00 — Aziz");
+    // The old task stays (Reveo CRM cannot move or close one): the Menejer closes it.
+    expect(bitim!.tasks).toEqual([
+      expect.objectContaining({ text: expect.stringMatching(/^Uchrashuv: /), dueAt: '2026-11-25T07:00:00.000Z', doneAt: null }),
+      expect.objectContaining({
+        text: KOCHIRILDI,
+        type: FAKE_REVEO.taskTypes.meeting,
+        dueAt: '2026-11-26T10:00:00.000Z',
+        ref: `yozilish-${id}`,
+      }),
+    ]);
+    expect(bitim!.notes).toHaveLength(1); // no notes besides the lead's comment
+    expect(await t.db.query('SELECT title FROM reveo_deal').then((r) => r.rows)).toEqual([
+      { title: "Ko'rish: Jozibali Maskan, 26.11.2026 15:00 — Aziz" },
+    ]);
     const msg = t.messenger.deliveredTo(GROUP).at(-1)!;
     expect(msg.text).toContain("Ko'rish ko'chirildi");
     expect(msg.text).toContain('26.11.2026 (payshanba) 15:00');
   });
 
-  it("moving keeps someone else's open Bitim name", async () => {
+  it("moving keeps the title of a Bitim the booking joined", async () => {
     const l = await loyiha();
-    t.crm.contacts.push({ id: '5550001', name: 'Aziz', phone: '+998901234567' });
-    t.crm.bitimlar.push({ id: '9001', contactId: '5550001', name: 'Eski bitim', open: true, tags: [], notes: [] });
+    const contact = t.reveo.addContact({ name: 'Aziz', phones: ['+998901234567'] });
+    t.reveo.addDeal({ title: 'Eski bitim', contactId: contact.id });
     const id = (await yozil({ loyihaId: l.id, sana: '2026-11-24', vaqt: '09:00', name: 'Aziz', phone: '901234567' })).json()
       .yozilish.id;
 
     await kochir(id, '2026-11-24', '11:00');
 
-    expect(t.crm.bitimlar[0]!.name).toBe('Eski bitim');
-    expect(t.crm.tasks[0]!.dueAt).toEqual(new Date('2026-11-24T06:00:00Z'));
+    expect(bitimlar(t.reveo)[0]!.title).toBe('Eski bitim');
+    expect(t.reveo.callsOf('patchDeal').filter(([, patch]) => patch.title !== undefined)).toEqual([]);
+    expect(vazifalar(t.reveo).at(-1)).toMatchObject({ dueAt: '2026-11-24T06:00:00.000Z' });
   });
 
-  it('cancelling closes the task and writes a note; the Bitim stays open', async () => {
+  it('cancelling adds a call task by the usual deadline; the Bitim stays open', async () => {
     const id = await booked();
 
     const res = await bekor(id);
 
     expect(res.statusCode).toBe(200);
     expect(res.json().yozilish).toMatchObject({ holat: 'bekor', ozgartirsaBoladi: false });
-    expect(t.crm.tasks[0]).toMatchObject({ closed: true, result: "Mijoz ko'rishni bekor qildi" });
-    expect(t.crm.bitimlar[0]!.open).toBe(true);
-    expect(t.crm.bitimlar[0]!.notes.at(-1)).toContain("Mijoz ko'rishni bekor qildi");
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim!.stage.kind).toBe('open');
+    expect(bitim!.tasks.at(-1)).toEqual(
+      expect.objectContaining({ text: BEKOR, type: 'call', dueAt: '2026-11-23T05:15:00.000Z', ref: `yozilish-${id}` }),
+    );
+    expect(t.reveo.callsOf('createTask').at(-1)![1]).not.toHaveProperty('type');
     expect(t.messenger.deliveredTo(GROUP).at(-1)!.text).toContain("Ko'rish bekor qilindi");
     expect((await kochir(id, '2026-11-26', '15:00')).statusCode).toBe(409);
     expect((await bekor(id)).statusCode).toBe(409);
@@ -278,38 +294,77 @@ describe('moving and cancelling', () => {
     expect((await bekor(id)).json()).toEqual({ error: 'otgan' });
   });
 
-  it('a move made while amoCRM is down reaches it later, after the booking itself', async () => {
-    t.crm.fail('unavailable');
+  it('a move made before the booking reached Reveo CRM goes with the booking itself; a cancellation follows it', async () => {
+    t.reveo.fail('unavailable');
     const id = await booked();
     expect((await kochir(id, '2026-11-26', '15:00')).statusCode).toBe(200);
     expect((await bekor(id)).statusCode).toBe(200);
-    expect(t.crm.tasks).toHaveLength(0);
+    expect(bitimlar(t.reveo)).toHaveLength(0);
 
-    t.crm.recover();
+    t.reveo.recover();
     t.clock.advance({ minutes: 5 });
     await t.runJobs();
 
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.name).toBe("Ko'rish: Jozibali Maskan, 26.11.2026 15:00 — Aziz");
-    expect(t.crm.tasks).toEqual([expect.objectContaining({ dueAt: new Date('2026-11-26T10:00:00Z'), closed: true })]);
-    const notes = t.crm.bitimlar[0]!.notes;
-    expect(notes.filter((n) => n.startsWith("Ko'rish ko'chirildi"))).toHaveLength(1);
-    expect(notes.filter((n) => n.startsWith("Mijoz ko'rishni bekor qildi"))).toHaveLength(1);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    const [bitim] = bitimlar(t.reveo);
+    expect(bitim!.title).toBe("Ko'rish: Jozibali Maskan, 26.11.2026 15:00 — Aziz");
+    expect(bitim!.tasks.map((x) => [x.text.split(':')[0], x.dueAt])).toEqual([
+      ['Uchrashuv', '2026-11-26T10:00:00.000Z'],
+      [BEKOR, '2026-11-23T05:20:00.000Z'],
+    ]);
 
     t.clock.advance({ minutes: 5 });
     await t.runJobs();
-    expect(t.crm.bitimlar[0]!.notes).toEqual(notes); // nothing sent twice
+    expect(vazifalar(t.reveo)).toHaveLength(2); // nothing sent twice
   });
 
-  it('a cancellation whose CRM update failed mid-way is retried without repeating done steps', async () => {
+  it('a move whose update failed is retried until it gets through, without a second task', async () => {
     const id = await booked();
-    t.crm.fail('unavailable');
-    await bekor(id);
-    t.crm.recover();
+    t.reveo.fail('unavailable');
+    await kochir(id, '2026-11-26', '15:00');
+    t.reveo.recover();
+    // the title goes through, the task's answer is lost
+    const createTask = t.reveo.createTask.bind(t.reveo);
+    t.reveo.createTask = async (dealId, task) => {
+      await createTask(dealId, task);
+      t.reveo.createTask = createTask;
+      throw new CrmUnavailableError('Reveo CRM timeout (test)');
+    };
     t.clock.advance({ minutes: 5 });
     await t.runJobs();
-    expect(t.crm.callsOf('closeTask')).toHaveLength(1);
-    expect(t.crm.bitimlar[0]!.notes.filter((n) => n.includes('bekor'))).toHaveLength(1);
+    t.clock.advance({ minutes: 5 });
+    await t.runJobs();
+
+    expect(vazifalar(t.reveo).filter((x) => x.text === KOCHIRILDI)).toHaveLength(1);
+    expect(bitimlar(t.reveo)[0]!.title).toBe("Ko'rish: Jozibali Maskan, 26.11.2026 15:00 — Aziz");
+  });
+
+  it('a cancellation whose update failed is retried with the same deadline: one call task', async () => {
+    const id = await booked();
+    t.reveo.failNext(1, 'unavailable');
+    await bekor(id); // the first try fails at 10:00 → its deadline is 10:15
+    t.clock.advance({ minutes: 5 });
+    await t.runJobs();
+    t.clock.advance({ minutes: 5 });
+    await t.runJobs();
+
+    expect(vazifalar(t.reveo).filter((x) => x.text === BEKOR)).toEqual([
+      expect.objectContaining({ dueAt: '2026-11-23T05:15:00.000Z' }),
+    ]);
+  });
+
+  it('gives up after 24 hours and tells the managers group to enter it by hand', async () => {
+    const id = await booked();
+    t.reveo.fail('unavailable');
+    await bekor(id);
+    for (let m = 0; m < 24 * 60; m += 60) {
+      t.clock.advance({ minutes: 60 });
+      await t.runJobs();
+    }
+
+    expect(t.messenger.deliveredTo(GROUP).map((m) => m.text)).toContainEqual(
+      expect.stringContaining(`❌ Reveo CRM'da 24 soat davomida yangilanmadi — qo'lda kiriting: yozilish #${id}, bekor qilish`),
+    );
   });
 });
 

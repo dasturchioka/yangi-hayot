@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FAKE_REVEO } from '../src/adapters/reveo/fake-reveo-crm';
 import { adminLogin } from './support/admin';
 import { botEvent } from './support/bot';
 import { signInitData, tmaAuth } from './support/init-data';
+import { bitimlar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 /** Invites his friends. */
@@ -53,16 +55,16 @@ describe('«Do\'stingni taklif qil» (UF-6)', () => {
     expect((await taklif(bobur)).url).not.toBe(first.url);
   });
 
-  it("the invited Mijoz's amoCRM Bitim shows who invited them", async () => {
+  it("the invited Mijoz's Reveo CRM Bitim shows who invited them", async () => {
     const { url } = await taklif(aziz);
     await startFromLink(bobur, url);
 
     const res = await ariza(bobur, { name: 'Bobur', phone: '931112233' });
 
     expect(res.statusCode).toBe(201);
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.manba).toBe(TAKLIF_MANBA);
-    expect(bitim.tags).toContain(TAKLIF_MANBA);
+    const bitim = bitimlar(t.reveo)[0]!;
+    expect(bitim.utm).toEqual({ source: TAKLIF_MANBA });
+    expect(bitim.fields[FAKE_REVEO.fields.manba]).toBe(TAKLIF_MANBA);
     expect(bitim.notes[0]).toContain('Taklif qilgan: Aziz Karimov · @aziz_k · ID 700000401');
   });
 
@@ -73,8 +75,8 @@ describe('«Do\'stingni taklif qil» (UF-6)', () => {
 
     await ariza(bobur, { name: 'Bobur', phone: '931112233' });
 
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.manba).toBe('instagram');
+    const bitim = bitimlar(t.reveo)[0]!;
+    expect(bitim.utm).toEqual({ source: 'instagram' });
     expect(bitim.notes[0]).toContain('Taklif qilgan: Aziz Karimov · @aziz_k · ID 700000401');
   });
 
@@ -95,7 +97,7 @@ describe('«Do\'stingni taklif qil» (UF-6)', () => {
     await ariza(bobur, { name: 'Bobur', phone: '931112233' });
 
     expect((await taklif(aziz)).soni).toBe(0);
-    expect(t.crm.bitimlar[0]!.notes[0]).not.toContain('Taklif qilgan');
+    expect(bitimlar(t.reveo)[0]!.notes[0]).not.toContain('Taklif qilgan');
   });
 
   it('opening your own link or a made-up one invites nobody', async () => {
@@ -136,7 +138,7 @@ describe('«Do\'stingni taklif qil» (UF-6)', () => {
       expect(one.statusCode).toBe(200);
       const body = one.json();
       expect(body.taklifchi).toEqual(expect.objectContaining({ telegramId: '700000401', name: 'Aziz Karimov' }));
-      const bitimId = t.crm.bitimlar[0]!.id;
+      const bitimId = bitimlar(t.reveo)[0]!.id;
       expect(body.taklifQilinganlar).toEqual([
         expect.objectContaining({
           telegramId: '700000402',

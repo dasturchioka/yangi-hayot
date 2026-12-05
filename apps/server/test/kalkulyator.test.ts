@@ -1,9 +1,11 @@
 import type { KalkulyatorSozlamalari } from '@yh/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FAKE_REVEO } from '../src/adapters/reveo/fake-reveo-crm';
 import { oxirgiHisob } from '../src/kalkulyator/kalkulyator';
 import { adminLogin } from './support/admin';
 import { blok, seedLoyiha } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar, vazifalar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const aziz = { id: 700001201, first_name: 'Aziz', language_code: 'uz' };
@@ -163,8 +165,8 @@ describe('«Hisobni menejerga yuborish» → bot_calc Ariza', () => {
     });
 
     expect(res.statusCode).toBe(201);
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.tags).toContain('bot_calc');
+    const bitim = bitimlar(t.reveo)[0]!;
+    expect(bitim.fields[FAKE_REVEO.fields.arizaTuri]).toBe('Kalkulyator');
     const note = bitim.notes[0]!;
     expect(note).toContain('Jozibali Maskan');
     expect(note).toContain("Sxema: Muddatli to'lov");
@@ -175,7 +177,7 @@ describe('«Hisobni menejerga yuborish» → bot_calc Ariza', () => {
     expect(note).toContain("Oylik to'lov: 36 750 000 so'm");
     expect(note).toContain("Ortiqcha to'lov: 21 000 000 so'm");
     expect(note).toContain("Umumiy summa: 621 000 000 so'm");
-    expect(t.crm.tasks[0]).toMatchObject({ kind: 'call' });
+    expect(vazifalar(t.reveo)[0]).toMatchObject({ type: 'call' });
   });
 
   it('ipoteka from a bank: stavka and bank; differensial: first and last payment', async () => {
@@ -185,7 +187,7 @@ describe('«Hisobni menejerga yuborish» → bot_calc Ariza', () => {
       phone: '901234567',
       kirish: { sxema: 'differensial', narx: 600_000_000, boshlangich: 150_000_000, yillar: 20, bankId: 'xalq' },
     });
-    const note = t.crm.bitimlar[0]!.notes[0]!;
+    const note = bitimlar(t.reveo)[0]!.notes[0]!;
     expect(note).toContain('Sxema: Ipoteka, differensial');
     expect(note).toContain('Muddat: 20 yil');
     expect(note).toContain('Stavka: 17% (Xalq banki)');
@@ -199,7 +201,7 @@ describe('«Hisobni menejerga yuborish» → bot_calc Ariza', () => {
       phone: '901234567',
       kirish: { sxema: 'annuitet', narx: 455_500_000, boshlangich: 136_650_000, yillar: 15, stavka: 18 },
     });
-    const note = t.crm.bitimlar[0]!.notes[0]!;
+    const note = bitimlar(t.reveo)[0]!.notes[0]!;
     expect(note).toContain('Sxema: Ipoteka, annuitet');
     expect(note).toContain("Stavka: 18% (qo'lda)");
     expect(note).toContain("Oylik to'lov: 5 134 827 so'm");
@@ -214,7 +216,7 @@ describe('«Hisobni menejerga yuborish» → bot_calc Ariza', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({ error: 'kirish', xatolar: ['boshlangich_kam', 'muddat_kop'] });
-    expect(t.crm.bitimlar).toHaveLength(0);
+    expect(bitimlar(t.reveo)).toHaveLength(0);
   });
 
   it('refuses a bad phone', async () => {

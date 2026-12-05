@@ -3,6 +3,7 @@ import type { DavomatHodisa } from '../src/yozilish/yozilish';
 import { adminLogin } from './support/admin';
 import { blok, seedLoyiha } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const aziz = { id: 700000001, first_name: 'Aziz', username: 'aziz_k', language_code: 'uz' };
@@ -177,8 +178,7 @@ describe("admin: Loyiha's ko'rsatuv manzili and amoCRM mas'ul", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().loyiha).toMatchObject({ korsatuvManzili: { uz: "Sotuv ofisi, Buyuk Ipak yo'li 1" }, crmMasulId: '8123' });
     await yozil(aziz, l.id, '2026-11-24', '10:00');
-    expect(t.crm.bitimlar[0]!.responsibleUserId).toBe('8123');
-    expect(t.crm.bitimlar[0]!.notes[0]).toContain("Ko'rsatuv manzili: Sotuv ofisi, Buyuk Ipak yo'li 1");
+    expect(bitimlar(t.reveo)[0]!.notes[0]).toContain("Ko'rsatuv manzili: Sotuv ofisi, Buyuk Ipak yo'li 1");
     expect((await admin('PATCH', `/katalog/loyihalar/${l.id}`, headers, { crmMasulId: 'abc' })).statusCode).toBe(400);
   });
 });

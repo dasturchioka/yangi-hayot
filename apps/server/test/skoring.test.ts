@@ -1,13 +1,16 @@
 import { DEFAULT_KALKULYATOR, DEFAULT_SKORING, type SkoringQoidalari } from '@yh/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FAKE_REVEO } from '../src/adapters/reveo/fake-reveo-crm';
+import { upsertDeal } from '../src/reveo/kesh';
 import { setSetting } from '../src/settings/settings';
 import { adminLogin } from './support/admin';
 import { botEvent } from './support/bot';
 import { blok, seedLoyiha } from './support/katalog';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar, vazifalar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
-// Lead skoringi (UF-4, #18): Daraja of the Mijoz → tag on the open Bitim; issiq → 5-minute
+// Lead skoringi (UF-4, #18): Daraja of the Mijoz → Daraja field of the open Bitim; issiq → 5-minute
 // «Qo'ng'iroq qilish» and a mark in the managers group. Rules in settings (Administrator).
 
 const aziz = { id: 700001801, first_name: 'Aziz', username: 'aziz_k', language_code: 'uz' };
@@ -63,17 +66,17 @@ function postForm() {
 }
 
 const groupMarks = () => t.messenger.deliveredTo(GROUP).filter((m) => m.text?.includes('Issiq Mijoz'));
-const darajaTags = (i = 0) => t.crm.bitimlar[i]!.tags.filter((x) => ['issiq', 'iliq', 'sovuq'].includes(x));
+/** The Daraja field of the i-th Bitim in Reveo CRM. */
+const daraja = (i = 0) => bitimlar(t.reveo)[i]!.fields[FAKE_REVEO.fields.daraja];
+const dues = () => vazifalar(t.reveo).map((x) => x.dueAt);
 
 describe('Daraja on an Ariza', () => {
-  it('an issiq Mijoz: Bitim tag «issiq», the call task due in 5 minutes, a mark in the managers group', async () => {
+  it('an issiq Mijoz: Daraja field «issiq», the call task due in 5 minutes, a mark in the managers group', async () => {
     const res = await postKviz({ muddat: 'shu_oy', tolov: 'toliq' }); // 30 + 25 + 10 = 65
 
     expect(res.statusCode).toBe(201);
-    expect(darajaTags()).toEqual(['issiq']);
-    expect(t.crm.tasks).toEqual([
-      expect.objectContaining({ kind: 'call', dueAt: new Date('2026-11-23T05:05:00Z') }),
-    ]);
+    expect(daraja()).toBe('issiq');
+    expect(vazifalar(t.reveo)).toEqual([expect.objectContaining({ type: 'call', dueAt: '2026-11-23T05:05:00.000Z' })]);
     const marks = groupMarks();
     expect(marks).toHaveLength(1);
     expect(marks[0]!.text).toContain('🔥');
@@ -83,24 +86,24 @@ describe('Daraja on an Ariza', () => {
     expect(marks[0]!.text).toContain('Xarid muddati: shu oy +30');
   });
 
-  it('a sovuq Mijoz: tag «sovuq», the usual 15-minute task, no mark', async () => {
+  it('a sovuq Mijoz: Daraja «sovuq», the usual 15-minute task, no mark', async () => {
     await postKviz({ muddat: 'bilmayman', tolov: 'muddatli', byudjet: null }); // 15
 
-    expect(darajaTags()).toEqual(['sovuq']);
-    expect(t.crm.tasks[0]!.dueAt).toEqual(new Date('2026-11-23T05:15:00Z'));
+    expect(daraja()).toBe('sovuq');
+    expect(dues()).toEqual(['2026-11-23T05:15:00.000Z']);
     expect(groupMarks()).toEqual([]);
   });
 
-  it('a later Ariza replaces the Daraja tag on the same Bitim', async () => {
+  it('a later Ariza that joins the open Bitim writes the new Daraja into it', async () => {
     await postKviz(); // 3–6 oy 10 + ipoteka 15 + byudjet 10 = 35 → iliq
-    expect(darajaTags()).toEqual(['iliq']);
+    expect(daraja()).toBe('iliq');
 
     await t.app.arizalar.create({ tur: 'visit', telegramId: AZIZ, name: 'Aziz', taskDueAt: new Date('2026-11-25T06:00:00Z') }); // +30 = 65
 
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(darajaTags()).toEqual(['issiq']);
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    expect(daraja()).toBe('issiq');
     // Booking has its own «Uchrashuv» task; becoming issiq adds the 5-minute call.
-    expect(t.crm.tasks.map((x) => [x.kind, x.dueAt.toISOString()])).toEqual([
+    expect(vazifalar(t.reveo).map((x) => [x.type, x.dueAt])).toEqual([
       ['call', '2026-11-23T05:15:00.000Z'],
       ['meeting', '2026-11-25T06:00:00.000Z'],
       ['call', '2026-11-23T05:05:00.000Z'],
@@ -113,50 +116,50 @@ describe('Daraja on an Ariza', () => {
     t.clock.advance({ minutes: 30 });
     await postForm();
 
-    expect(t.crm.tasks.map((x) => x.dueAt.toISOString())).toEqual([
-      '2026-11-23T05:05:00.000Z',
-      '2026-11-23T05:35:00.000Z',
-    ]);
+    expect(dues()).toEqual(['2026-11-23T05:05:00.000Z', '2026-11-23T05:35:00.000Z']);
     expect(groupMarks()).toHaveLength(1);
   });
 
   it('a new Bitim takes the Daraja the Mijoz already has', async () => {
     await postKviz({ muddat: 'shu_oy', tolov: 'toliq' });
-    t.crm.bitimlar[0]!.open = false; // managers closed it
+    t.reveo.moveDeal(bitimlar(t.reveo)[0]!.id, FAKE_REVEO.stages.sotildi); // managers closed it
     t.clock.advance({ hours: 2 });
 
     await postForm();
 
-    expect(t.crm.bitimlar).toHaveLength(2);
-    expect(darajaTags(1)).toEqual(['issiq']);
+    expect(bitimlar(t.reveo)).toHaveLength(2);
+    expect(daraja(1)).toBe('issiq');
   });
 
-  it('a Daraja tag that could not reach amoCRM is written by the retry', async () => {
-    t.crm.fail('unavailable');
+  it('a Daraja that could not reach Reveo CRM is written by the retry', async () => {
+    t.reveo.fail('unavailable');
     await postKviz({ muddat: 'shu_oy', tolov: 'toliq' });
-    t.crm.recover();
+    t.reveo.recover();
 
     t.clock.advance({ minutes: 5 });
     await t.runJobs();
 
-    expect(darajaTags()).toEqual(['issiq']);
-    expect(t.crm.tasks).toHaveLength(1);
+    expect(daraja()).toBe('issiq');
+    expect(vazifalar(t.reveo)).toHaveLength(1);
   });
 });
 
 describe('Daraja on an action without an Ariza', () => {
-  it('kalkulyator and coming back the next day make the Mijoz issiq: tag replaced, 5-minute call task, mark', async () => {
+  it('kalkulyator and coming back the next day make the Mijoz issiq: Daraja field patched, 5-minute call task, mark', async () => {
     await postKviz({ muddat: '1_3_oy' }); // 20 + 15 + 10 = 45 → iliq
     await postHisob(); // +10 = 55 → iliq, nothing to send
-    expect(t.crm.callsOf('addTags')).toHaveLength(1);
+    expect(t.reveo.callsOf('patchDeal')).toEqual([]);
 
     t.clock.advance({ days: 1 });
     await botEvent(t, aziz, { type: 'start' }); // +5 = 60 → issiq
 
-    expect(t.crm.bitimlar).toHaveLength(1);
-    expect(darajaTags()).toEqual(['issiq']);
-    const call = t.crm.tasks.at(-1)!;
-    expect(call).toMatchObject({ kind: 'call', bitimId: t.crm.bitimlar[0]!.id, dueAt: new Date('2026-11-24T05:05:00Z') });
+    expect(bitimlar(t.reveo)).toHaveLength(1);
+    const [bitim] = bitimlar(t.reveo);
+    expect(t.reveo.callsOf('patchDeal')).toEqual([[bitim!.id, { fields: { [FAKE_REVEO.fields.daraja]: 'issiq' } }]]);
+    expect(daraja()).toBe('issiq');
+    const call = bitim!.tasks.at(-1)!;
+    expect(call).toMatchObject({ type: 'call', assigneeId: null, dueAt: '2026-11-24T05:05:00.000Z' });
+    expect(t.reveo.callsOf('createTask').at(-1)![1]).not.toHaveProperty('type');
     expect(call.text).toContain("Qo'ng'iroq qilish");
     expect(call.text).toContain('Issiq');
     expect(groupMarks()).toHaveLength(1);
@@ -165,10 +168,25 @@ describe('Daraja on an action without an Ariza', () => {
 
   it('a Mijoz without a Bitim yet: no CRM calls; the first Ariza carries the Daraja', async () => {
     await postHisob(); // 10 + byudjet 10 + muddatli 15 = 35 → iliq
-    expect(t.crm.calls).toEqual([]);
+    expect(t.reveo.calls).toEqual([]);
 
     await postForm();
-    expect(darajaTags()).toEqual(['iliq']);
+    expect(daraja()).toBe('iliq');
+  });
+
+  it('no open Bitim in the cache (closed, as the sync saw it): nothing is sent', async () => {
+    await postKviz({ muddat: '1_3_oy' }); // 45 → iliq
+    const id = bitimlar(t.reveo)[0]!.id;
+    await upsertDeal(t.db, t.reveo.moveDeal(id, FAKE_REVEO.stages.sotildi), t.clock.now()); // as the sync writes it
+    const calls = t.reveo.calls.length;
+
+    await postHisob(); // 55
+    t.clock.advance({ days: 1 });
+    await botEvent(t, aziz, { type: 'start' }); // 60 → issiq
+
+    expect(groupMarks()).toHaveLength(1);
+    expect(t.reveo.calls).toHaveLength(calls);
+    expect(daraja()).toBe('iliq');
   });
 
   it('several /start on one day count as one re-entry', async () => {
@@ -180,7 +198,7 @@ describe('Daraja on an action without an Ariza', () => {
     await botEvent(t, aziz, { type: 'start' });
     await t.app.inject({ method: 'GET', url: '/api/me', headers: auth() }); // the Mini App counts too, same day
 
-    expect(darajaTags()).toEqual(['issiq']); // 55 + 5
+    expect(daraja()).toBe('issiq'); // 55 + 5
     expect(groupMarks()).toHaveLength(1);
   });
 
@@ -191,24 +209,23 @@ describe('Daraja on an action without an Ariza', () => {
     const me = await t.app.inject({ method: 'GET', url: '/api/me', headers: auth() });
 
     expect(me.statusCode).toBe(200);
-    expect(darajaTags()).toEqual(['issiq']);
+    expect(daraja()).toBe('issiq');
   });
 
-  it('amoCRM down: the action still succeeds and the 5-minute call is created with the next Ariza delivery', async () => {
+  it('Reveo CRM down: the action still succeeds and the 5-minute call is created with the next Ariza delivery', async () => {
     await postKviz({ muddat: '1_3_oy' }); // 45
-    t.crm.fail('unavailable');
+    t.reveo.fail('unavailable');
     await postHisob();
     t.clock.advance({ days: 1 });
     const actions = await botEvent(t, aziz, { type: 'start' }); // → issiq, CRM down
     expect(actions.length).toBeGreaterThan(0);
     expect(groupMarks()).toHaveLength(1);
-    t.crm.recover();
+    t.reveo.recover();
 
     await postForm();
 
-    expect(darajaTags()).toEqual(['issiq']);
-    const dues = t.crm.tasks.map((x) => x.dueAt.toISOString());
-    expect(dues).toEqual(['2026-11-23T05:15:00.000Z', '2026-11-24T05:05:00.000Z']);
+    expect(daraja()).toBe('issiq');
+    expect(dues()).toEqual(['2026-11-23T05:15:00.000Z', '2026-11-24T05:05:00.000Z']);
   });
 
   it('the hook other modules call after a change (#11 booking cancel, #17): recomputes and updates the Bitim', async () => {
@@ -218,7 +235,7 @@ describe('Daraja on an action without an Ariza', () => {
     const daraja = await t.app.skoring.harakat(AZIZ);
 
     expect(daraja).toBe('sovuq');
-    expect(darajaTags()).toEqual(['sovuq']);
+    expect(bitimlar(t.reveo)[0]!.fields[FAKE_REVEO.fields.daraja]).toBe('sovuq');
   });
 });
 
@@ -235,16 +252,16 @@ describe("Ko'rishga yozilish (#11)", () => {
     return res.json().yozilish.id as number;
   }
 
-  it('a booking makes the Mijoz warmer; cancelling it takes the ball back and replaces the tag', async () => {
+  it('a booking makes the Mijoz warmer; cancelling it takes the ball back and rewrites the Daraja', async () => {
     await postKviz({ muddat: '1_3_oy' }); // 45 → iliq
     const id = await yozil(); // +30 = 75 → issiq
-    expect(darajaTags()).toEqual(['issiq']);
+    expect(daraja()).toBe('issiq');
     expect(groupMarks()).toHaveLength(1);
 
     const res = await t.app.inject({ method: 'POST', url: `/api/yozilishlar/${id}/bekor`, headers: auth() });
 
     expect(res.statusCode).toBe(200);
-    expect(darajaTags()).toEqual(['iliq']);
+    expect(daraja()).toBe('iliq');
   });
 
   it('the admin «Yozilishlar» list shows the Daraja of each Mijoz', async () => {
@@ -277,8 +294,8 @@ describe('ball qoidalari in the admin-panel', () => {
     expect(put.json()).toEqual({ qoidalar });
 
     await postKviz({ muddat: 'shu_oy', tolov: 'muddatli', byudjet: null }); // 50 + 15 = 65 ≥ 50
-    expect(darajaTags()).toEqual(['issiq']);
-    expect(t.crm.tasks[0]!.dueAt).toEqual(new Date('2026-11-23T05:10:00Z'));
+    expect(daraja()).toBe('issiq');
+    expect(dues()).toEqual(['2026-11-23T05:10:00.000Z']);
   });
 
   it('refuses thresholds where iliq is not below issiq, and a Menejer cannot touch the rules', async () => {

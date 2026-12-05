@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FAKE_REVEO } from '../src/adapters/reveo/fake-reveo-crm';
 import { oxirgiKvizJavoblari } from '../src/kviz/kviz';
 import { adminLogin } from './support/admin';
 import { signInitData, tmaAuth, type TelegramTestUser } from './support/init-data';
+import { bitimlar, vazifalar } from './support/reveo';
 import { createTestApp, type TestApp } from './support/test-app';
 
 // «Xonadon tanlash» kvizi (#10): answers → bot_quiz Ariza (8-bo'lim), Shaharga qiziqish, filter of matching Planirovkalar.
@@ -38,13 +40,13 @@ function postKviz(payload: Record<string, unknown>, user: TelegramTestUser = azi
 }
 
 describe('Kviz yakuni → bot_quiz Ariza', () => {
-  it('sends a bot_quiz Ariza to amoCRM with the answers in the note and a 15-minute call task', async () => {
+  it('sends a kviz Ariza to Reveo CRM with the answers in the note and a 15-minute call task', async () => {
     const res = await postKviz(javoblar);
 
     expect(res.statusCode).toBe(201);
-    expect(t.crm.contacts).toEqual([expect.objectContaining({ name: 'Aziz', phone: '+998901234567' })]);
-    const bitim = t.crm.bitimlar[0]!;
-    expect(bitim.tags).toContain('bot_quiz');
+    expect(t.reveo.contacts()).toEqual([expect.objectContaining({ name: 'Aziz', phones: ['+998901234567'] })]);
+    const bitim = bitimlar(t.reveo)[0]!;
+    expect(bitim.fields[FAKE_REVEO.fields.arizaTuri]).toBe('«Xonadon tanlash» kvizi');
     const note = bitim.notes[0]!;
     expect(note).toContain('Shahar: Navoiy');
     expect(note).toContain('Tur: Yashash uchun');
@@ -52,9 +54,7 @@ describe('Kviz yakuni → bot_quiz Ariza', () => {
     expect(note).toContain("Byudjet: 400–500 mln so'm");
     expect(note).toContain('Xarid muddati: 1–3 oy');
     expect(note).toContain("To'lov usuli: Ipoteka");
-    expect(t.crm.tasks).toEqual([
-      expect.objectContaining({ kind: 'call', dueAt: new Date('2026-11-23T05:15:00Z') }),
-    ]);
+    expect(vazifalar(t.reveo)).toEqual([expect.objectContaining({ type: 'call', dueAt: '2026-11-23T05:15:00.000Z' })]);
   });
 
   it('answers with the filter of matching Planirovkalar (only bo\'sh ones)', async () => {
@@ -72,7 +72,7 @@ describe('Kviz yakuni → bot_quiz Ariza', () => {
     await postKviz({ ...javoblar, byudjet: { dan: mln(700), gacha: null } });
     await postKviz({ ...javoblar, byudjet: { dan: null, gacha: mln(500) }, muddat: 'shu_oy' });
     await postKviz({ ...javoblar, byudjet: null, muddat: 'bilmayman' });
-    const notes = t.crm.bitimlar[0]!.notes.join('\n');
+    const notes = bitimlar(t.reveo)[0]!.notes.join('\n');
     expect(notes).toContain("Byudjet: 700 mln so'mdan");
     expect(notes).toContain("Byudjet: 500 mln so'mgacha");
     expect(notes).toContain('Byudjet: aniqlanmagan');
@@ -83,7 +83,7 @@ describe('Kviz yakuni → bot_quiz Ariza', () => {
     expect((await postKviz({ ...javoblar, tolov: 'naqd' })).statusCode).toBe(400);
     expect((await postKviz({ ...javoblar, shahar: 'samarqand' })).statusCode).toBe(400);
     expect((await postKviz({ ...javoblar, phone: '123' })).json()).toEqual({ error: 'phone' });
-    expect(t.crm.bitimlar).toHaveLength(0);
+    expect(bitimlar(t.reveo)).toHaveLength(0);
   });
 
   it('a double tap is one Ariza', async () => {
@@ -91,7 +91,7 @@ describe('Kviz yakuni → bot_quiz Ariza', () => {
     const b = await postKviz(javoblar);
     expect(b.statusCode).toBe(200);
     expect(b.json().id).toBe(a.json().id);
-    expect(t.crm.bitimlar[0]!.notes).toHaveLength(1);
+    expect(bitimlar(t.reveo)[0]!.notes).toHaveLength(1);
   });
 });
 
