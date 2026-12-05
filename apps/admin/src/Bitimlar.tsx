@@ -8,8 +8,9 @@ import {
 import { Select } from '@yh/ui/select';
 import { useEffect, useRef, useState } from 'react';
 import { adminApi, errorText } from './api';
+import { BitimKartochka } from './BitimKarta';
 import { Checkbox } from './controls';
-import { qachon } from './format';
+import { formatPhone, qachon, summa } from './format';
 import { Icon } from './icons';
 import './bitimlar.css';
 
@@ -295,29 +296,4 @@ function BitimlarRoyxati({ meta }: { meta: AdminBitimlarMetaResponse | null }) {
       </section>
     </>
   );
-}
-
-/** Until the card (#35): where the link leads, and the way back. */
-function BitimKartochka({ id }: { id: string }) {
-  return (
-    <section className="card stack">
-      <a href="#/bitimlar" className="muted small">
-        ← Bitimlar
-      </a>
-      <h1 className="h2">Bitim {id}</h1>
-      <p className="muted">Bitim kartochkasi keyingi bosqichda qo'shiladi.</p>
-    </section>
-  );
-}
-
-/** «+998 90 123 45 67»; other numbers as Reveo CRM has them. */
-function formatPhone(p: string): string {
-  const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(p);
-  return m ? `+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
-}
-
-function summa(amount: number | null, currency: string | null): string {
-  if (amount === null) return '—';
-  const n = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount).replace(/\s/g, '\u00a0');
-  return `${n} ${currency === 'UZS' || currency === null ? "so'm" : currency}`;
 }

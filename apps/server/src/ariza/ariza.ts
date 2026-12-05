@@ -8,7 +8,8 @@ import type { ReveoSettings } from '../config';
 import { arizaHodisasi } from '../hodisa/hodisa';
 import { SHARED_MANBA } from '../mijoz/manba';
 import { recordShaharQiziqish } from '../mijoz/shahar-qiziqish';
-import { getSetting, setSetting } from '../settings/settings';
+import { getSetting } from '../settings/settings';
+import { alertCrmAuth, crmAuthWorks, toAdmins as sendToAdmins } from '../reveo/auth-alert';
 import { upsertDeal } from '../reveo/kesh';
 import { issiqMuddat, issiqVazifaniOl, issiqVazifaniQaytar, mijozDarajasi } from '../skoring/skoring';
 import { taklifQilganLines } from '../taklif/taklif';
@@ -290,7 +291,7 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
           WHERE id = $1`,
         [id, clock.now()],
       );
-      if (await getSetting(db, 'crmAuthAlertedAt')) await setSetting(db, 'crmAuthAlertedAt', null, clock.now());
+      await crmAuthWorks(db, clock.now());
     } catch (error) {
       await onFailure(row, error);
     }
@@ -341,12 +342,8 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
       [row.id, message, giveUp ? 'failed' : 'pending', giveUp ? null : new Date(now.getTime() + CRM_RETRY_EVERY_MS)],
     );
 
-    if (error instanceof CrmAuthError && !(await getSetting(db, 'crmAuthAlertedAt'))) {
-      await setSetting(db, 'crmAuthAlertedAt', now.toISOString(), now);
-      await toAdmins(
-        '🔐 Reveo CRM kaliti ishlamayapti: REVEO_CRM_API_KEY ni tekshiring.\n' +
-          'Arizalar bazada saqlanmoqda va 24 soat davomida qayta yuboriladi.',
-      );
+    if (error instanceof CrmAuthError) {
+      await alertCrmAuth(deps, now, 'Arizalar bazada saqlanmoqda va 24 soat davomida qayta yuboriladi.');
     }
     if (!row.group_notified) {
       await toGroup(`⚠️ Reveo CRM'ga yuborilmadi, qayta urinilmoqda (Ariza #${row.id})\n\n${izohOf(row)}`);
@@ -385,7 +382,7 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
   }
 
   async function toAdmins(text: string): Promise<void> {
-    for (const chatId of await getSetting(db, 'admins')) await messenger.send({ chatId, text });
+    await sendToAdmins(deps, text);
   }
 
   async function loadRow(id: number): Promise<Row | null> {

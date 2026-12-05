@@ -42,6 +42,19 @@ export function sanaNuqta(sana: string): string {
   return `${sana.slice(8, 10)}.${sana.slice(5, 7)}.${sana.slice(0, 4)}`;
 }
 
+/** «+998 90 123 45 67»; other numbers as given. */
+export function formatPhone(p: string): string {
+  const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(p);
+  return m ? `+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
+}
+
+/** A Reveo CRM amount: «450 000 000 so'm», «1 200 USD», «—» when unset. */
+export function summa(amount: number | null, currency: string | null): string {
+  if (amount === null) return '—';
+  const n = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount).replace(/\s/g, ' ');
+  return `${n} ${currency === 'UZS' || currency === null ? "so'm" : currency}`;
+}
+
 /** Parses a number typed with spaces ("455 500 000"); '' → null; garbage → NaN. */
 export function parseNumber(s: string): number | null {
   const t = s.replace(/[\s ]/g, '').replace(',', '.');

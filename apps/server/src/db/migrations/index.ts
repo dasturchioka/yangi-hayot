@@ -24,6 +24,7 @@ import { m0024_reveo_sync } from './0024_reveo_sync';
 import { m0025_reveo_webhook } from './0025_reveo_webhook';
 import { m0026_reveo_otish } from './0026_reveo_otish';
 import { m0027_amocrm_yoq } from './0027_amocrm_yoq';
+import { m0028_bitim_audit } from './0028_bitim_audit';
 
 export interface Migration {
   /** Unique, sortable: `NNNN_short_name`. */
@@ -59,4 +60,5 @@ export const migrations: Migration[] = [
   m0025_reveo_webhook,
   m0026_reveo_otish,
   m0027_amocrm_yoq,
+  m0028_bitim_audit,
 ];
