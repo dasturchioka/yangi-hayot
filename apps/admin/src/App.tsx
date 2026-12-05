@@ -1,6 +1,7 @@
 import type { AdminDto, AdminMeResponse, AdminRol } from '@yh/shared';
 import { useEffect, useState } from 'react';
 import { adminApi, onUnauthorized } from './api';
+import { BitimlarScreen } from './Bitimlar';
 import { ROL_LABEL } from './format';
 import { CollapseIcon, ExpandIcon, LogoutIcon, MenuIcon, SectionIcon } from './icons';
 import { DashboardScreen } from './Dashboard';
@@ -18,7 +19,7 @@ import { YozilishlarScreen } from './Yozilishlar';
 
 /**
  * Admin-panel shell: login, then sections by rol. Administrator sees
- * everything; Menejer — Xonadonlar (holat), Import (#6), Yozilishlar and the Jurnal.
+ * everything; Menejer — Xonadonlar (holat), Import (#6), Yozilishlar, Bitimlar (#34) and the Jurnal.
  * The server enforces the same rules; hiding here is only convenience.
  */
 interface Section {
@@ -40,6 +41,8 @@ const SECTIONS: Section[] = [
   { name: 'Import', slug: 'import', rollar: ['administrator', 'menejer'], render: () => <ImportScreen /> },
   { name: 'Loyihalar', slug: 'loyihalar', rollar: ['administrator'], render: () => <LoyihalarScreen /> },
   { name: 'Yozilishlar', slug: 'yozilishlar', rollar: ['administrator', 'menejer'], render: (a) => <YozilishlarScreen admin={a} /> },
+  // `#/bitimlar/<id>` opens a Bitim inside the same section.
+  { name: 'Bitimlar', slug: 'bitimlar', rollar: ['administrator', 'menejer'], render: (a) => <BitimlarScreen admin={a} /> },
   { name: 'Jurnal', slug: 'jurnal', rollar: ['administrator', 'menejer'], render: () => <JurnalScreen /> },
   { name: 'Rassilka', slug: 'rassilka', rollar: ['administrator'], render: () => <RassilkaScreen /> },
   { name: 'Takliflar', slug: 'takliflar', rollar: ['administrator'], render: () => <TakliflarScreen /> },

@@ -12,6 +12,7 @@ describe('loadConfig: Reveo CRM', () => {
     const c = loadConfig({ ...BASE, REVEO_CRM_API_KEY: '', REVEO_CRM_FIELD_DARAJA: '' });
     expect(c.reveo).toEqual({
       baseUrl: 'https://crm.reveo.uz/api/v1',
+      connected: false,
       apiKey: undefined,
       webhookSecret: undefined,
       pipelineId: undefined,
@@ -35,6 +36,7 @@ describe('loadConfig: Reveo CRM', () => {
     });
     expect(c.reveo).toEqual({
       baseUrl: 'https://crm.dev.reveo.uz/api/v1',
+      connected: true,
       apiKey: 'rcrm_key',
       webhookSecret: 'whsec_x',
       pipelineId: 'plp_1',

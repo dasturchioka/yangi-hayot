@@ -36,6 +36,7 @@ import { miniAppRoutes } from './routes/mini-app';
 import { sevimlilarRoutes } from './routes/sevimlilar';
 import { yozilishRoutes } from './routes/yozilish';
 import { adminYozilishRoutes } from './routes/admin-yozilish';
+import { adminBitimlarRoutes } from './routes/admin-bitimlar';
 import { createYozilishlar, type Yozilishlar } from './yozilish/yozilish';
 import { createSevimlilar } from './sevimlilar/sevimlilar';
 import { adminSkoringRoutes } from './routes/admin-skoring';
@@ -157,6 +158,13 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
     async (scope) => {
       requireAdmin(scope, deps); // both roles: yozilishlar are the Menejer's work too
       await adminYozilishRoutes(scope, { db: deps.db, clock: deps.clock, yozilishlar });
+    },
+    { prefix: '/admin/api' },
+  );
+  app.register(
+    async (scope) => {
+      requireAdmin(scope, deps); // both roles: Bitimlar are the Menejer's daily work (#34)
+      await adminBitimlarRoutes(scope, { db: deps.db, connected: deps.config.reveo.connected });
     },
     { prefix: '/admin/api' },
   );
