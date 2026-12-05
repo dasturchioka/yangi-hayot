@@ -12,6 +12,7 @@ import { foldLegacyArizalar } from './ariza/legacy';
 import { hisobotJob } from './hisobot/yuborish-job';
 import { davomatHodisasi } from './hodisa/hodisa';
 import { Jobs } from './jobs/jobs';
+import { createReveoSync } from './reveo/sync';
 import { createDojim } from './dojim/dojim';
 import { createKalkulyator } from './kalkulyator/kalkulyator';
 import { createKatalog } from './katalog/katalog';
@@ -110,6 +111,11 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
   const dojim = createDojim({ ...deps, log: app.log });
   yozilishlar.onDavomat((e) => dojim.davomat(e));
   jobs.register('dojim', () => dojim.run());
+  // Reveo CRM cache (#31): the full reconcile first (it refreshes the meta too), then meta, then the pull.
+  const reveoSync = createReveoSync({ ...deps, log: app.log });
+  jobs.register('reveo-reconcile', () => reveoSync.reconcile());
+  jobs.register('reveo-meta', () => reveoSync.meta());
+  jobs.register('reveo-pull', () => reveoSync.pull());
   const kalkulyator = createKalkulyator({ db: deps.db, clock: deps.clock, arizalar });
   const sevimlilar = createSevimlilar({ db: deps.db, katalog });
   const ulashish = createUlashish({ db: deps.db, katalog, miniAppLink: deps.config.miniAppLink });
