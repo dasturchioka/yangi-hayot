@@ -13,6 +13,9 @@ const idList = z
   )
   .pipe(z.array(z.string().regex(/^-?\d+$/)).optional());
 
+/** Optional string; empty = unset. */
+const optional = z.preprocess((v) => (v === '' ? undefined : v), z.string().optional());
+
 const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
   BOT_TOKEN: z.string().min(1),
@@ -45,7 +48,30 @@ const EnvSchema = z.object({
   MEDIA_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().default('./media')),
   /** Directory with pg_dump/pg_restore matching the server's major version; unset: from PATH. */
   PG_BIN_DIR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  /** Reveo CRM `/api/v1` (docs/reveo-crm-api.md). Unset key: an in-memory fake (dev). */
+  REVEO_CRM_BASE_URL: z.preprocess((v) => (v === '' ? undefined : v), z.url().default('https://crm.reveo.uz/api/v1')),
+  REVEO_CRM_API_KEY: optional,
+  REVEO_CRM_WEBHOOK_SECRET: optional,
+  /** Sotuv voronkasi bot Arizalari go to; required with the key. */
+  REVEO_CRM_PIPELINE_ID: optional,
+  /** Deal field ids (`fld_…`); an unset one is not written. */
+  REVEO_CRM_FIELD_DARAJA: optional,
+  REVEO_CRM_FIELD_ARIZA_TURI: optional,
+  REVEO_CRM_FIELD_MANBA: optional,
+  REVEO_CRM_FIELD_TELEGRAM: optional,
+  /** Task type of booking tasks; unset: Reveo's default (`call`). */
+  REVEO_CRM_TASK_TYPE_MEETING: optional,
 });
+
+/** Reveo CRM settings the app sees. The API key is not here: it stays inside the HTTP adapter. */
+export interface ReveoSettings {
+  baseUrl: string;
+  /** Signing key of incoming webhooks (`whsec_…`); server-side only. */
+  webhookSecret?: string;
+  pipelineId?: string;
+  fields: { daraja?: string; arizaTuri?: string; manba?: string; telegram?: string };
+  taskTypeMeeting?: string;
+}
 
 export interface Config {
   databaseUrl: string;
@@ -61,11 +87,15 @@ export interface Config {
   miniAppLink?: string;
   backup: { dir?: string; at: string; pgBinDir?: string };
   mediaDir: string;
+  reveo: ReveoSettings & { apiKey?: string };
 }
 
 /** Reads and validates process env. Fails fast on missing secrets. */
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const e = EnvSchema.parse(env);
+  if (e.REVEO_CRM_API_KEY && !e.REVEO_CRM_PIPELINE_ID) {
+    throw new Error('REVEO_CRM_PIPELINE_ID is required when REVEO_CRM_API_KEY is set');
+  }
   return {
     databaseUrl: e.DATABASE_URL,
     botToken: e.BOT_TOKEN,
@@ -82,5 +112,18 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     miniAppLink: e.MINIAPP_LINK,
     backup: { dir: e.BACKUP_DIR, at: e.BACKUP_AT, pgBinDir: e.PG_BIN_DIR },
     mediaDir: e.MEDIA_DIR,
+    reveo: {
+      baseUrl: e.REVEO_CRM_BASE_URL,
+      apiKey: e.REVEO_CRM_API_KEY,
+      webhookSecret: e.REVEO_CRM_WEBHOOK_SECRET,
+      pipelineId: e.REVEO_CRM_PIPELINE_ID,
+      fields: {
+        daraja: e.REVEO_CRM_FIELD_DARAJA,
+        arizaTuri: e.REVEO_CRM_FIELD_ARIZA_TURI,
+        manba: e.REVEO_CRM_FIELD_MANBA,
+        telegram: e.REVEO_CRM_FIELD_TELEGRAM,
+      },
+      taskTypeMeeting: e.REVEO_CRM_TASK_TYPE_MEETING,
+    },
   };
 }

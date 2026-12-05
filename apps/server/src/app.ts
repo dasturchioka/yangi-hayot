@@ -2,7 +2,9 @@ import Fastify from 'fastify';
 import type pg from 'pg';
 import type { Crm } from './adapters/crm/crm';
 import type { Messenger } from './adapters/messenger/messenger';
+import type { ReveoCrm } from './adapters/reveo/reveo-crm';
 import type { Clock } from './clock';
+import type { ReveoSettings } from './config';
 import { onlyRol, requireAdmin } from './auth/admin-auth';
 import { requireAiKey } from './auth/ai-auth';
 import { requireMiniAppUser } from './auth/mini-app-auth';
@@ -50,6 +52,7 @@ export interface AppDeps {
    *   unset → POST /api/ulashish and GET /api/taklif answer 503 (the taklif bot link is derived from it).
    * crmBaseUrl: amoCRM account URL (AMO_BASE_URL), for Bitim links in the admin-panel; unset → no links.
    * mediaDir: directory for uploaded video files (MEDIA_DIR); unset → video upload answers 503.
+   * reveo: Reveo CRM settings (REVEO_CRM_*) without the API key, which stays inside the adapter.
    */
   config: {
     botToken: string;
@@ -58,10 +61,13 @@ export interface AppDeps {
     miniAppLink?: string;
     crmBaseUrl?: string;
     mediaDir?: string;
+    reveo: ReveoSettings;
   };
   db: pg.Pool;
   clock: Clock;
   crm: Crm;
+  /** Reveo CRM `/api/v1` (HttpReveoCrm; FakeReveoCrm in tests and when no key is set). */
+  reveo: ReveoCrm;
   messenger: Messenger;
 }
 
