@@ -20,6 +20,7 @@ import { m0020_tolov_tuzatishlar } from './0020_tolov_tuzatishlar';
 import { m0021_yashash_shahri } from './0021_yashash_shahri';
 import { m0022_dashboard } from './0022_dashboard';
 import { m0023_reveo_bot } from './0023_reveo_bot';
+import { m0025_reveo_webhook } from './0025_reveo_webhook';
 
 export interface Migration {
   /** Unique, sortable: `NNNN_short_name`. */
@@ -51,4 +52,5 @@ export const migrations: Migration[] = [
   m0021_yashash_shahri,
   m0022_dashboard,
   m0023_reveo_bot,
+  m0025_reveo_webhook,
 ];
