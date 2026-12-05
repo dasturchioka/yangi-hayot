@@ -38,6 +38,8 @@ import { adminYozilishRoutes } from './routes/admin-yozilish';
 import { createYozilishlar, type Yozilishlar } from './yozilish/yozilish';
 import { createSevimlilar } from './sevimlilar/sevimlilar';
 import { adminSkoringRoutes } from './routes/admin-skoring';
+import { reveoWebhookRoutes } from './routes/reveo-webhook';
+import { createDealRefresh, type DealRefresh } from './reveo/deal-refresh';
 import { createSkoring, type Skoring } from './skoring/skoring';
 import { createTaklif } from './taklif/taklif';
 import { createUlashish } from './ulashish/ulashish';
@@ -77,6 +79,8 @@ declare module 'fastify' {
     skoring: Skoring;
     /** Ko'rishga yozilish (#11): `onDavomat` is the hook for dojim (#17) and the funnel (#20). */
     yozilishlar: Yozilishlar;
+    /** Reveo CRM deal refresh queue (#32): the webhook kicks it, `reveo-refresh` is its fallback job. */
+    reveoRefresh: DealRefresh;
   }
 }
 
@@ -110,9 +114,24 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
   const sevimlilar = createSevimlilar({ db: deps.db, katalog });
   const ulashish = createUlashish({ db: deps.db, katalog, miniAppLink: deps.config.miniAppLink });
 
+  const reveoRefresh = createDealRefresh({ ...deps, log: app.log });
+  jobs.register('reveo-refresh', () => reveoRefresh.run());
+  app.decorate('reveoRefresh', reveoRefresh);
+  app.addHook('onClose', () => reveoRefresh.idle()); // a background run must not outlive the pool
+
   const taklif = createTaklif({ db: deps.db, miniAppLink: deps.config.miniAppLink });
 
   app.get('/health', async () => ({ ok: true }));
+  app.register(
+    (scope) =>
+      reveoWebhookRoutes(scope, {
+        db: deps.db,
+        clock: deps.clock,
+        webhookSecret: deps.config.reveo.webhookSecret,
+        refresh: reveoRefresh,
+      }),
+    { prefix: '/webhooks' },
+  );
   app.register((scope) => rasmRoutes(scope, deps), { prefix: '/api' });
   app.register((scope) => videoRoutes(scope, { mediaDir: deps.config.mediaDir }), { prefix: '/api' });
   app.register(
