@@ -21,6 +21,7 @@ import { m0021_yashash_shahri } from './0021_yashash_shahri';
 import { m0022_dashboard } from './0022_dashboard';
 import { m0023_reveo_bot } from './0023_reveo_bot';
 import { m0025_reveo_webhook } from './0025_reveo_webhook';
+import { m0026_reveo_otish } from './0026_reveo_otish';
 import { m0027_amocrm_yoq } from './0027_amocrm_yoq';
 
 export interface Migration {
@@ -54,5 +55,6 @@ export const migrations: Migration[] = [
   m0022_dashboard,
   m0023_reveo_bot,
   m0025_reveo_webhook,
+  m0026_reveo_otish,
   m0027_amocrm_yoq,
 ];

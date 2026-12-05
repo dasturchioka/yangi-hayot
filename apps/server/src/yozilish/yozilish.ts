@@ -372,8 +372,9 @@ export function createYozilishlar(deps: YozilishDeps): Yozilishlar {
   /** One attempt; true when done (or nothing left to do). */
   async function pushOne(o: OutboxRow, now: Date): Promise<boolean> {
     const ids = await arizalar.crmIds(o.ariza_id);
-    if (!ids || ids.status === 'failed') {
-      // The booking itself never reached the CRM (managers were told to enter it by hand).
+    if (!ids || ids.status === 'failed' || (ids.status === 'sent' && !ids.bitimId)) {
+      // The booking itself never reached the CRM (managers were told to enter it by hand),
+      // or reached only the CRM before Reveo CRM (its Bitim id was cleared, #33).
       await db.query(`UPDATE yozilish_crm SET status = 'failed', last_error = 'ariza_failed' WHERE id = $1`, [o.id]);
       return true;
     }

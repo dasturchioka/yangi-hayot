@@ -3,7 +3,7 @@ import type pg from 'pg';
 import type { Messenger } from '../adapters/messenger/messenger';
 import { CrmAuthError } from '../adapters/reveo/errors';
 import type { ReveoCrm, ReveoDeal, ReveoLead, ReveoLeadResult } from '../adapters/reveo/reveo-crm';
-import type { Clock } from '../clock';
+import { toTashkent, type Clock } from '../clock';
 import type { ReveoSettings } from '../config';
 import { arizaHodisasi } from '../hodisa/hodisa';
 import { SHARED_MANBA } from '../mijoz/manba';
@@ -129,6 +129,10 @@ interface Row {
   crm_lead_status: ReveoLeadResult['status'] | null;
   crm_task_id: string | null;
   crm_task_due_at: Date | null;
+  /** Re-sent late by the switch-over to Reveo CRM (#33): «Kechikkan Ariza» comment, no tasks. */
+  crm_vazifasiz: boolean;
+  /** Start of the 24-hour retry window; null = `created_at`. */
+  crm_retry_from: Date | null;
   group_notified: boolean;
   username: string | null;
 }
@@ -247,7 +251,8 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
 
       const turi = ARIZA_TURI[row.tur];
       const kim = [row.name, row.phone].filter(Boolean).join(', ');
-      if (!row.crm_task_id) {
+      // A late Ariza (#33) only brings its comment: its call is long overdue.
+      if (!row.crm_task_id && !row.crm_vazifasiz) {
         let dueAt = row.task_due_at ?? row.crm_task_due_at;
         if (!dueAt) {
           // An issiq Mijoz is called within 5 minutes (setting), and that call is the issiq task.
@@ -265,7 +270,7 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
         });
         await db.query('UPDATE ariza SET crm_task_id = $2 WHERE id = $1', [id, task.id]);
       }
-      if (daraja === 'issiq' && (await issiqVazifaniOl(db, row.mijoz_id))) {
+      if (!row.crm_vazifasiz && daraja === 'issiq' && (await issiqVazifaniOl(db, row.mijoz_id))) {
         // Became issiq with a booking / «Menejer kerak»: their own task is not a 5-minute call.
         try {
           await reveo.createTask(bitimId, {
@@ -306,7 +311,7 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
       name: row.name,
       ...(row.phone ? { phone: row.phone } : {}),
       title: row.crm_bitim_nomi ?? bitimName(row),
-      comment: arizaNote(row),
+      comment: izohOf(row),
       ...(settings.pipelineId ? { pipelineId: settings.pipelineId } : {}),
       externalId: `ariza-${row.id}`,
       utm: { source: row.manba },
@@ -328,7 +333,7 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
     const now = clock.now();
     const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     deps.log?.warn({ arizaId: row.id, err: message }, 'Ariza not delivered to CRM');
-    const giveUp = now.getTime() - row.created_at.getTime() >= CRM_RETRY_FOR_MS;
+    const giveUp = now.getTime() - (row.crm_retry_from ?? row.created_at).getTime() >= CRM_RETRY_FOR_MS;
     await db.query(
       `UPDATE ariza SET crm_attempts = crm_attempts + 1, crm_last_error = $2,
                         crm_status = $3, crm_next_attempt_at = $4
@@ -344,11 +349,11 @@ export function createArizalar(deps: ArizaDeps): Arizalar {
       );
     }
     if (!row.group_notified) {
-      await toGroup(`⚠️ Reveo CRM'ga yuborilmadi, qayta urinilmoqda (Ariza #${row.id})\n\n${arizaNote(row)}`);
+      await toGroup(`⚠️ Reveo CRM'ga yuborilmadi, qayta urinilmoqda (Ariza #${row.id})\n\n${izohOf(row)}`);
       await db.query('UPDATE ariza SET group_notified = true WHERE id = $1', [row.id]);
     }
     if (giveUp) {
-      const text = `❌ Ariza #${row.id} 24 soat davomida Reveo CRM'ga yuborilmadi — qo'lda kiriting.\n\n${arizaNote(row)}`;
+      const text = `❌ Ariza #${row.id} 24 soat davomida Reveo CRM'ga yuborilmadi — qo'lda kiriting.\n\n${izohOf(row)}`;
       await toGroup(text);
       await toAdmins(text);
     }
@@ -459,6 +464,13 @@ async function sharerLines(db: pg.Pool, telegramId: string): Promise<string[]> {
   if (!r) return [];
   const who = [r.name, r.username ? `@${r.username}` : null, `ID ${r.sharer}`].filter(Boolean).join(' · ');
   return [`Ulashgan: ${who} (${r.xonadon ? `Xonadon ${r.xonadon}` : `Planirovka #${r.planirovka_id}`})`];
+}
+
+/** The note of the Ariza; a late one (#33) starts with «Kechikkan Ariza, <dd.mm.yyyy>» (created, Tashkent date). */
+function izohOf(row: Row): string {
+  if (!row.crm_vazifasiz) return arizaNote(row);
+  const [y, m, d] = toTashkent(row.created_at).date.split('-');
+  return `Kechikkan Ariza, ${d}.${m}.${y}\n${arizaNote(row)}`;
 }
 
 function bitimName(row: Row): string {
