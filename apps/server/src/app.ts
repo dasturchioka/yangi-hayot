@@ -24,7 +24,6 @@ import { adminKvizRoutes } from './routes/admin-kviz';
 import { adminRassilkaRoutes } from './routes/admin-rassilka';
 import { adminRasmRoutes, rasmRoutes } from './routes/rasm';
 import { adminVideoRoutes, videoRoutes } from './routes/video';
-import { adminTaklifRoutes } from './routes/admin-taklif';
 import { arizaRoutes } from './routes/ariza';
 import { botInternalRoutes } from './routes/bot-internal';
 import { katalogRoutes } from './routes/katalog';
@@ -44,7 +43,6 @@ import { reveoWebhookRoutes } from './routes/reveo-webhook';
 import { createBitimTahrir } from './reveo/bitim-tahrir';
 import { createDealRefresh, type DealRefresh } from './reveo/deal-refresh';
 import { createSkoring, type Skoring } from './skoring/skoring';
-import { createTaklif } from './taklif/taklif';
 import { createUlashish } from './ulashish/ulashish';
 
 /** Everything the app needs from the outside world. Tests pass fakes. */
@@ -53,7 +51,7 @@ export interface AppDeps {
    * botApiSecret: shared secret apps/bot sends on /internal/bot/*.
    * aiApiKey: Bearer key of the AI-menejer for /ai/*; unset → /ai/* rejects everything.
    * miniAppLink: direct Mini App link (`https://t.me/<bot>/<app>`) «Ulashish» links are built on;
-   *   unset → POST /api/ulashish and GET /api/taklif answer 503 (the taklif bot link is derived from it).
+   *   unset → POST /api/ulashish answers 503.
    * mediaDir: directory for uploaded video files (MEDIA_DIR); unset → video upload answers 503.
    * reveo: Reveo CRM settings (REVEO_CRM_*) without the API key, which stays inside the adapter.
    */
@@ -93,6 +91,8 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
       ? { redact: ['req.headers.authorization', 'req.headers.cookie'] } // initData, the bot secret and admin sessions must not reach the logs
       : false,
   });
+  // Unknown routes answer with our own short body: no framework text, no route echoed back.
+  app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not_found' }));
 
   const katalog = createKatalog({ db: deps.db, clock: deps.clock });
   const jobs = new Jobs((name, err) => app.log.error({ err, job: name }, 'job failed'));
@@ -127,7 +127,6 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
   app.decorate('reveoRefresh', reveoRefresh);
   app.addHook('onClose', () => reveoRefresh.idle()); // a background run must not outlive the pool
 
-  const taklif = createTaklif({ db: deps.db, miniAppLink: deps.config.miniAppLink });
   const bitimTahrir = createBitimTahrir(deps);
 
   app.get('/health', async () => ({ ok: true }));
@@ -152,7 +151,7 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
     },
     { prefix: '/admin/api' },
   );
-  app.register((scope) => miniAppRoutes(scope, { ...deps, ulashish, taklif, skoring }), { prefix: '/api' });
+  app.register((scope) => miniAppRoutes(scope, { ...deps, ulashish, skoring }), { prefix: '/api' });
   app.register((scope) => botInternalRoutes(scope, { ...deps, skoring }), { prefix: '/internal/bot' });
   app.register((scope) => adminAuthRoutes(scope, deps), { prefix: '/admin/api' });
   app.register((scope) => adminKatalogRoutes(scope, deps, katalog), { prefix: '/admin/api' });
@@ -229,7 +228,6 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
       await adminRassilkaRoutes(scope, deps);
       await adminKalkulyatorRoutes(scope, deps);
       await adminDojimRoutes(scope, deps);
-      await adminTaklifRoutes(scope, taklif);
       await adminHisobotRoutes(scope, deps);
       await adminSkoringRoutes(scope, deps);
     },

@@ -14,7 +14,6 @@ import { TanlashScreen } from './tanlash/TanlashScreen';
 import { XonadonScreen } from './katalog/xonadon';
 import { openStartScreen } from './start';
 import { useEkranVaqti } from './ekranVaqti';
-import { TaklifScreen } from './taklif/TaklifScreen';
 import { getInitData, guessLang, setBackButton } from './telegram';
 import { BoshScreen, isTabRoute, ProfilMenu, TabBar, TilTanlash } from './nav/nav';
 
@@ -130,7 +129,5 @@ function Screen({ route }: { route: Route }) {
           <ProfilMenu />
         </>
       );
-    case 'taklif':
-      return <TaklifScreen />;
   }
 }

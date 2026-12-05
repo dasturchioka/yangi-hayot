@@ -134,3 +134,144 @@
     transition: none;
   }
 }
+
+/* «Kirgan Mijozlar»: compact stats row + short 30-day chart / table */
+.kg {
+  display: grid;
+  gap: var(--yh-space-12);
+  padding: var(--yh-space-12) var(--yh-space-20) var(--yh-space-8);
+}
+.kg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yh-space-8);
+}
+.kg-head .title {
+  margin: 0;
+  font-size: 16px;
+  cursor: help;
+}
+.kg-until {
+  font-weight: 400;
+  color: var(--yh-muted);
+}
+.kg-controls {
+  display: flex;
+  gap: var(--yh-space-8);
+}
+.kg-tabs {
+  padding: 2px;
+  border: 0;
+  background: var(--yh-bg);
+}
+.kg-tabs .tab {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--yh-ink-2);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.kg-tabs .tab:not(.active) {
+  color: var(--yh-muted);
+}
+.kg-tabs .tab.active {
+  background: color-mix(in srgb, var(--yh-primary) 12%, transparent);
+  color: var(--yh-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+.kg-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .kg-stats {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: var(--yh-space-12, 12px);
+  }
+  .kg-stat:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+.kg-note {
+  margin: 8px 0 0;
+}
+.kg-stat {
+  display: grid;
+  gap: 0;
+  min-width: 110px;
+  padding: 0 var(--yh-space-20);
+  border-left: 1px solid var(--yh-line);
+}
+.kg-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.kg-stat dt,
+.kg-stat dd {
+  margin: 0;
+}
+.kg-n {
+  font: 600 22px/28px var(--yh-font);
+  color: var(--yh-ink);
+}
+.kg-chart-wrap {
+  min-width: 0;
+}
+.kg-chart {
+  display: block;
+}
+.kg-grid {
+  stroke: var(--yh-line);
+  stroke-width: 1;
+}
+.kg-axis {
+  fill: var(--yh-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.kg-line {
+  fill: none;
+  stroke: var(--yh-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kg-area {
+  fill: color-mix(in srgb, var(--yh-primary) 7%, transparent);
+}
+.kg-bar {
+  fill: color-mix(in srgb, var(--yh-primary) 45%, transparent);
+}
+.kg-bar.is-today {
+  fill: var(--yh-primary);
+}
+.kg-dot {
+  fill: var(--yh-primary);
+}
+.kg-value {
+  fill: var(--yh-ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--yh-surface);
+  stroke-width: 3px;
+}
+.kg-hit {
+  fill: transparent;
+}
+.kg-hit:hover {
+  fill: color-mix(in srgb, var(--yh-primary) 6%, transparent);
+}
+.kg-table-wrap {
+  max-height: 240px;
+  overflow: auto;
+  font-size: 14px;
+}

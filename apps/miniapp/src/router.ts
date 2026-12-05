@@ -21,8 +21,6 @@ export type Route =
   | { name: 'kalkulyator'; planirovkaId?: number; xonadonId?: number }
   | { name: 'sotibOlish' }
   | { name: 'bizHaqimizda' }
-  /** «Do'stingni taklif qil» (#19). */
-  | { name: 'taklif' }
   /** «Ariza qoldirish» form, optionally about a Loyiha or a Planirovka. */
   | { name: 'ariza'; loyihaId?: number; planirovkaId?: number; xonadonId?: number }
   /** «Ko'rishga yozilish» (#11): Loyiha → kun → vaqt → ism, telefon. Without a Loyiha the Mijoz picks one. */
@@ -107,7 +105,6 @@ export function parseRoute(hash: string): Route {
   }
   if (parts[0] === 'qanday-sotib-olish') return { name: 'sotibOlish' };
   if (parts[0] === 'biz-haqimizda' || parts[0] === 'kontaktlar') return { name: 'bizHaqimizda' };
-  if (parts[0] === 'taklif') return { name: 'taklif' };
   if (parts[0] === 'taqqoslash') {
     const ids = (parts[1] ?? '')
       .split(',')
@@ -178,8 +175,6 @@ export function href(route: Route): string {
       return '#/qanday-sotib-olish';
     case 'bizHaqimizda':
       return '#/biz-haqimizda';
-    case 'taklif':
-      return '#/taklif';
   }
 }
 

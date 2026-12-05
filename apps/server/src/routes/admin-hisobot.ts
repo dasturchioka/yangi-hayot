@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { addDays, toTashkent } from '../clock';
 import { voronka } from '../hodisa/voronka';
-import { dashboard } from '../hodisa/dashboard';
+import { dashboard, kirganlar } from '../hodisa/dashboard';
 import { getSetting, setSetting } from '../settings/settings';
 import { Sana } from './admin-yozilish';
 
@@ -41,6 +41,14 @@ export async function adminHisobotRoutes(app: FastifyInstance, deps: Pick<AppDep
     const q = z.object({ oy: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: 'bad_request' });
     return dashboard(deps.db, q.data.oy ?? toTashkent(deps.clock.now()).date.slice(0, 7));
+  });
+
+  // «Kirgan Mijozlar»: the last 1/5/10/30 Tashkent days, today included.
+  // With ?oy the windows end on that month's last day (today at most); without, today.
+  app.get('/dashboard/kirganlar', async (req, reply) => {
+    const q = z.object({ oy: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'bad_request' });
+    return kirganlar(deps.db, toTashkent(deps.clock.now()).date, q.data.oy);
   });
 
   app.get('/hisobot-sozlamalari', async () => getSetting(deps.db, 'hisobot'));

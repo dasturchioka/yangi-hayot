@@ -9,7 +9,6 @@
  *                            <ulashish> names who shared it;
  * - `xn<id>_u<ulashish>`  — «Ulashish» of a Xonadon (#25): opens Xonadon <id>;
  * - `xn<id>`              — opens Xonadon <id> (#23, no tracked share);
- * - `taklif_<kod>`        — personal «Do'stingni taklif qil» link (#19);
  * - `booking`, `ariza`, ''— bot buttons (#7), screens of later tickets.
  */
 
@@ -56,19 +55,4 @@ export function parseXonadonUlashishParam(param: string | null | undefined): Xon
   const ulashishId = Number(m[2]);
   if (xonadonId > 2_147_483_647 || ulashishId > 2_147_483_647) return null;
   return { xonadonId, ulashishId };
-}
-
-/**
- * «Do'stingni taklif qil» (#19): a Mijoz's personal link carries
- * `taklif_<kod>` (bot `?start=` and, as well, Mini App `startapp`).
- */
-const TAKLIF = /^taklif_([a-z0-9]{6,32})$/;
-
-export function taklifStartParam(kod: string): string {
-  return `taklif_${kod}`;
-}
-
-/** The personal taklif code in this start parameter, or null. */
-export function parseTaklifParam(param: string | null | undefined): string | null {
-  return param ? (TAKLIF.exec(param)?.[1] ?? null) : null;
 }

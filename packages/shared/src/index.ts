@@ -752,57 +752,6 @@ export interface KvizResponse {
   filtr: PlanirovkaFiltr;
 }
 
-// ---- «Do'stingni taklif qil» (#19, UF-6) ----
-
-/** GET /api/taklif: the Mijoz's personal link and how many Mijozlar came by it. */
-export interface TaklifResponse {
-  /** `https://t.me/<bot>?start=taklif_<kod>`: opens the bot for the friend. */
-  url: string;
-  /** Mijozlar who first came to the bot by this link. */
-  soni: number;
-}
-
-/** A Mijoz as the admin-panel shows them in the taklif lists. */
-export interface TaklifMijozDto {
-  telegramId: string;
-  name: string;
-  username: string | null;
-  phone: string | null;
-}
-
-/** GET /admin/api/takliflar row: a Mijoz who invited at least one other. */
-export interface TaklifchiDto extends TaklifMijozDto {
-  soni: number;
-  /** When the latest invited Mijoz came (ISO). */
-  oxirgiAt: string;
-}
-
-export interface TaklifchilarResponse {
-  taklifchilar: TaklifchiDto[];
-}
-
-/** A Reveo CRM Bitim (`dl_…`) of an invited Mijoz, as known from their Arizalar. */
-export interface TaklifBitimDto {
-  id: string;
-  arizalarSoni: number;
-  oxirgiArizaAt: string;
-}
-
-export interface TaklifQilinganDto extends TaklifMijozDto {
-  /** When they first came to the bot (ISO). */
-  kelganAt: string;
-  arizalarSoni: number;
-  /** Arizalar not yet in Reveo CRM (queued for retry). */
-  kutilayotganArizalar: number;
-  bitimlar: TaklifBitimDto[];
-}
-
-/** GET /admin/api/takliflar/:telegramId */
-export interface TaklifQilinganlarResponse {
-  taklifchi: TaklifMijozDto;
-  taklifQilinganlar: TaklifQilinganDto[];
-}
-
 // ── voronka (#20, UF-7) ──────────────────────────────────────────────────
 
 /**
@@ -873,7 +822,6 @@ export const EKRANLAR = [
   'kalkulyator',
   'sotibOlish',
   'bizHaqimizda',
-  'taklif',
   'ariza',
   'yozilish',
   'yozilishKorish',
@@ -891,6 +839,28 @@ export interface EkranVaqtiRequest {
   loyihaId?: number;
   planirovkaId?: number;
   xonadonId?: number;
+}
+
+/** Windows (in days, counting today) the «Kirgan Mijozlar» tiles show. */
+export const KIRGANLAR_ORALIQLAR = [1, 5, 10, 30] as const;
+
+/**
+ * GET /admin/api/dashboard/kirganlar?oy=YYYY-MM (Administrator): Mijozlar who came in the 30 Tashkent
+ * days ending `tugash`: today for the current month, the month's last day for a past one.
+ */
+export interface KirganlarResponse {
+  /** Last day counted, `YYYY-MM-DD`. */
+  tugash: string;
+  /** Distinct Mijozlar per window, `tugash` included: one Mijoz counts once however often they came. */
+  oraliqlar: { kun: (typeof KIRGANLAR_ORALIQLAR)[number]; soni: number }[];
+  /** One entry per day, oldest first, the last one is `tugash`. */
+  kunlar: {
+    sana: string;
+    /** Distinct Mijozlar who came that day. */
+    kunlik: number;
+    /** Distinct Mijozlar who came on that day or any earlier day of these 30: reaches the 30-day tile. */
+    jamlangan: number;
+  }[];
 }
 
 /** GET /admin/api/dashboard?oy=YYYY-MM (Administrator). Month = Tashkent calendar month. */
