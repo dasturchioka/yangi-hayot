@@ -59,8 +59,16 @@ Mijozning bitta murojaati: forma, kviz, ko'rishga yozilish, kalkulyator hisobi, 
 _Avoid_: Lid, zayavka, so'rov
 
 **Bitim**:
-amoCRM'dagi sotuv kartochkasi; bitta Mijozga botdan ko'pi bilan bitta ochiq Bitim.
-_Avoid_: Sdelka, deal, lid
+Reveo CRM'dagi sotuv kartochkasi. Uning yagona haqiqiy nusxasi Reveo CRM'da: bu loyiha uni Reveo CRM API orqali o'qiydi va o'zgartiradi, o'zida faqat kesh saqlaydi. Bitta Mijozga botdan ko'pi bilan bitta ochiq Bitim.
+_Avoid_: Sdelka, deal, lid, amoCRM bitimi
+
+**Sotuv voronkasi**:
+Reveo CRM'dagi bosqichlar ketma-ketligi; har bir Bitim bitta Sotuv voronkasining bitta bosqichida turadi. Bir nechta Sotuv voronkasi bo'lishi mumkin.
+_Avoid_: voronka (yolg'iz), pipeline, funnel
+
+**Bot voronkasi**:
+Botdagi Mijozlar yo'li bo'yicha hisobot: botga kirdi → ko'rildi → Ariza → yozilish → keldi. Faqat botning o'z hodisalaridan hisoblanadi, Sotuv voronkasidan emas.
+_Avoid_: voronka (yolg'iz), konversiya voronkasi
 
 **Rassilka**:
 Administrator botdagi /broadcast yoki admin-paneldan auditoriyaga (hammasi, RU, UZ, Toshkentga qiziqish, Navoiyga qiziqish) yuboradigan bitta xabar: matn, ixtiyoriy foto/video va bitta tugma. Botni bloklagan Mijozlarga bormaydi.
