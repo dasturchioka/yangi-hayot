@@ -6,7 +6,7 @@ import type pg from 'pg';
  *
  * - old Arizalar are copied into `ariza` (idempotent; run as a job, because
  *   the importer CLI may run at any time), marked as already sent — they were
- *   in amoCRM already and must never be sent again;
+ *   in the old amoCRM already and must never be sent again;
  * - the phone the old bot knew prefills the Ariza form.
  */
 

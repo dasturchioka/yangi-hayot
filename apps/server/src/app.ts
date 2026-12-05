@@ -1,6 +1,5 @@
 import Fastify from 'fastify';
 import type pg from 'pg';
-import type { Crm } from './adapters/crm/crm';
 import type { Messenger } from './adapters/messenger/messenger';
 import type { ReveoCrm } from './adapters/reveo/reveo-crm';
 import type { Clock } from './clock';
@@ -50,7 +49,6 @@ export interface AppDeps {
    * aiApiKey: Bearer key of the AI-menejer for /ai/*; unset → /ai/* rejects everything.
    * miniAppLink: direct Mini App link (`https://t.me/<bot>/<app>`) «Ulashish» links are built on;
    *   unset → POST /api/ulashish and GET /api/taklif answer 503 (the taklif bot link is derived from it).
-   * crmBaseUrl: amoCRM account URL (AMO_BASE_URL), for Bitim links in the admin-panel; unset → no links.
    * mediaDir: directory for uploaded video files (MEDIA_DIR); unset → video upload answers 503.
    * reveo: Reveo CRM settings (REVEO_CRM_*) without the API key, which stays inside the adapter.
    */
@@ -59,13 +57,11 @@ export interface AppDeps {
     botApiSecret: string;
     aiApiKey?: string;
     miniAppLink?: string;
-    crmBaseUrl?: string;
     mediaDir?: string;
     reveo: ReveoSettings;
   };
   db: pg.Pool;
   clock: Clock;
-  crm: Crm;
   /** Reveo CRM `/api/v1` (HttpReveoCrm; FakeReveoCrm in tests and when no key is set). */
   reveo: ReveoCrm;
   messenger: Messenger;
@@ -114,7 +110,7 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
   const sevimlilar = createSevimlilar({ db: deps.db, katalog });
   const ulashish = createUlashish({ db: deps.db, katalog, miniAppLink: deps.config.miniAppLink });
 
-  const taklif = createTaklif({ db: deps.db, miniAppLink: deps.config.miniAppLink, crmBaseUrl: deps.config.crmBaseUrl });
+  const taklif = createTaklif({ db: deps.db, miniAppLink: deps.config.miniAppLink });
 
   app.get('/health', async () => ({ ok: true }));
   app.register((scope) => rasmRoutes(scope, deps), { prefix: '/api' });

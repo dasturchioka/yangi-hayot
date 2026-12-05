@@ -168,7 +168,7 @@ export function SkoringForm() {
 
         <Section
           title="Daraja chegaralari"
-          hint="Ball shu qiymatga yetganda Mijoz iliq yoki issiq bo‘ladi. Daraja amoCRM’dagi ochiq Bitimga teg bo‘lib yoziladi."
+          hint="Ball shu qiymatga yetganda Mijoz iliq yoki issiq bo‘ladi. Daraja Reveo CRM’dagi ochiq Bitimning «Daraja» maydoniga yoziladi."
         >
           <div className="chegara-fields">
             <label className="field">
@@ -218,7 +218,7 @@ export function SkoringForm() {
             </label>
           </div>
           <p className="muted small">
-            Issiq bo‘lganda: amoCRM’da shu muddatli «Qo‘ng‘iroq qilish» vazifasi (ish vaqti hisobida) va menejerlar
+            Issiq bo‘lganda: Reveo CRM’da shu muddatli «Qo‘ng‘iroq qilish» vazifasi (ish vaqti hisobida) va menejerlar
             guruhida «🔥 Issiq Mijoz» xabari.
           </p>
         </Section>

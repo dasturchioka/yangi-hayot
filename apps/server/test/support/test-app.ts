@@ -7,7 +7,6 @@ import pg from 'pg';
 import { inject } from 'vitest';
 import { buildApp } from '../../src/app';
 import { FakeClock } from '../../src/clock';
-import { RecordingCrm } from '../../src/adapters/crm/recording-crm';
 import { RecordingMessenger } from '../../src/adapters/messenger/recording-messenger';
 import { FAKE_REVEO, FakeReveoCrm } from '../../src/adapters/reveo/fake-reveo-crm';
 import type { ReveoSettings } from '../../src/config';
@@ -36,7 +35,6 @@ export const TEST_REVEO_SETTINGS: ReveoSettings = {
 export interface TestApp {
   app: FastifyInstance;
   clock: FakeClock;
-  crm: RecordingCrm;
   /** In-memory Reveo CRM on the test clock, seeded with the default account (FAKE_REVEO). */
   reveo: FakeReveoCrm;
   messenger: RecordingMessenger;
@@ -54,7 +52,7 @@ export interface TestApp {
 
 /**
  * Builds the real HTTP app on a fresh, migrated PostgreSQL database with fake
- * adapters (CRM, Reveo CRM, Messenger) and a fake clock. Call `close()` in afterEach/afterAll.
+ * adapters (Reveo CRM, Messenger) and a fake clock. Call `close()` in afterEach/afterAll.
  * `reveo` overrides TEST_REVEO_SETTINGS (e.g. unset field ids).
  */
 export async function createTestApp(opts: { now?: Date; reveo?: Partial<ReveoSettings> } = {}): Promise<TestApp> {
@@ -68,7 +66,6 @@ export async function createTestApp(opts: { now?: Date; reveo?: Partial<ReveoSet
 
   const db = new pg.Pool({ connectionString: withDatabase(adminUrl, dbName), max: 4 });
   const clock = new FakeClock(opts.now ?? DEFAULT_NOW);
-  const crm = new RecordingCrm();
   const reveo = new FakeReveoCrm({ clock });
   const messenger = new RecordingMessenger();
   const mediaDir = await mkdtemp(join(tmpdir(), 'yh-media-'));
@@ -84,7 +81,6 @@ export async function createTestApp(opts: { now?: Date; reveo?: Partial<ReveoSet
       },
       db,
       clock,
-      crm,
       reveo,
       messenger,
     });
@@ -95,7 +91,6 @@ export async function createTestApp(opts: { now?: Date; reveo?: Partial<ReveoSet
   const t: TestApp = {
     app: await build(),
     clock,
-    crm,
     reveo,
     messenger,
     db,

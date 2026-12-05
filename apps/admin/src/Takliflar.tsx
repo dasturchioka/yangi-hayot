@@ -5,8 +5,8 @@ import { qachon } from './format';
 
 /**
  * «Takliflar» (UF-6 qabul): Mijozlar who invited others, and for the chosen
- * one — the invited Mijozlar with their amoCRM Bitimlar. No bonuses or «uy
- * oldi» here: the Bitim status is checked in amoCRM (S12).
+ * one — the invited Mijozlar with their Reveo CRM Bitimlar. No bonuses or «uy
+ * oldi» here: the Bitim status is checked in the CRM (S12).
  */
 export function TakliflarScreen() {
   const [rows, setRows] = useState<TaklifchiDto[] | null>(null);
@@ -104,7 +104,7 @@ function TaklifQilinganlar({ telegramId }: { telegramId: string }) {
             <th>Telefon</th>
             <th>Kelgan</th>
             <th className="num">Arizalar</th>
-            <th>amoCRM Bitimlari</th>
+            <th>CRM Bitimlari</th>
           </tr>
         </thead>
         <tbody>
@@ -122,7 +122,7 @@ function TaklifQilinganlar({ telegramId }: { telegramId: string }) {
                 {m.kutilayotganArizalar > 0 && (
                   <>
                     <br />
-                    <span className="muted small nowrap" title="amoCRM'ga hali yetib bormagan, qayta yuborilmoqda">
+                    <span className="muted small nowrap" title="Reveo CRM'ga hali yetib bormagan, qayta yuborilmoqda">
                       {m.kutilayotganArizalar} tasi navbatda
                     </span>
                   </>
@@ -131,19 +131,13 @@ function TaklifQilinganlar({ telegramId }: { telegramId: string }) {
               <td>
                 {m.bitimlar.length === 0 ? (
                   <span className="muted">
-                    {m.arizalarSoni === 0 ? 'Ariza qoldirmagan' : "Hali amoCRM'ga yetib bormagan"}
+                    {m.arizalarSoni === 0 ? 'Ariza qoldirmagan' : "Hali Reveo CRM'ga yetib bormagan"}
                   </span>
                 ) : (
                   <ul className="bitimlar">
                     {m.bitimlar.map((b) => (
                       <li key={b.id}>
-                        {b.url ? (
-                          <a href={b.url} target="_blank" rel="noreferrer">
-                            Bitim #{b.id}
-                          </a>
-                        ) : (
-                          <span>Bitim #{b.id}</span>
-                        )}
+                        <span>Bitim {b.id}</span>
                         <span className="muted small">
                           {' '}
                           · {b.arizalarSoni} ta Ariza · {qachon(b.oxirgiArizaAt)}

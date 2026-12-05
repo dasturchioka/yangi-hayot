@@ -42,7 +42,7 @@ export interface Settings {
    * `minutes` of working time from the Ariza.
    */
   crmTaskDue: { minutes: number; workingHours: WorkingHours };
-  /** Set when admins were alerted about an amoCRM auth error; cleared by the next successful delivery. */
+  /** Set when admins were alerted about a Reveo CRM auth error; cleared by the next successful delivery. */
   crmAuthAlertedAt: string | null;
   /** Ko'rishga yozilish: showing weekdays, slots, holidays (#11; admin «Ko'rish kunlari va vaqtlari»). */
   yozilish: YozilishSozlamalari;

@@ -503,7 +503,6 @@ async function loadKontekst(
     const { rows } = await db.query<{
       loyiha_id: number;
       loyiha_nomi: string;
-      responsible: string | null;
       blok_nomi: string;
       id: number;
       xonalar: number;
@@ -512,7 +511,7 @@ async function loadKontekst(
       narx: string | null;
       qolda_narx: string | null;
     }>(
-      `SELECT l.id AS loyiha_id, l.nomi AS loyiha_nomi, l.crm_responsible_id AS responsible, b.nomi AS blok_nomi,
+      `SELECT l.id AS loyiha_id, l.nomi AS loyiha_nomi, b.nomi AS blok_nomi,
               p.id, p.xonalar, p.maydon, p.nomi, p.boshlangich_narx AS narx, p.qolda_narx
          FROM planirovka_view p JOIN blok b ON b.id = p.blok_id JOIN loyiha l ON l.id = b.loyiha_id
         WHERE p.id = $1`,
@@ -521,7 +520,7 @@ async function loadKontekst(
     const r = rows[0];
     if (!r || (loyihaId !== null && loyihaId !== r.loyiha_id)) throw new ArizaKontekstError('unknown Planirovka');
     return {
-      loyiha: { id: r.loyiha_id, nomi: r.loyiha_nomi, responsibleId: r.responsible },
+      loyiha: { id: r.loyiha_id, nomi: r.loyiha_nomi },
       blok: r.blok_nomi,
       planirovka: {
         id: r.id,
@@ -538,13 +537,13 @@ async function loadKontekst(
     };
   }
   if (loyihaId !== null) {
-    const { rows } = await db.query<{ id: number; nomi: string; responsible: string | null }>(
-      `SELECT id, nomi, crm_responsible_id AS responsible FROM loyiha WHERE id = $1`,
+    const { rows } = await db.query<{ id: number; nomi: string }>(
+      `SELECT id, nomi FROM loyiha WHERE id = $1`,
       [loyihaId],
     );
     const r = rows[0];
     if (!r) throw new ArizaKontekstError('unknown Loyiha');
-    return { loyiha: { id: r.id, nomi: r.nomi, responsibleId: r.responsible }, blok: null, planirovka: null, xonadon: null };
+    return { loyiha: { id: r.id, nomi: r.nomi }, blok: null, planirovka: null, xonadon: null };
   }
   return null;
 }

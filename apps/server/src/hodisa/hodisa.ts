@@ -8,7 +8,7 @@ import type { DavomatHodisa } from '../yozilish/yozilish';
  *
  * One row per fact in `hodisa`, each with the Mijoz, the Manba it is
  * credited to and the Loyiha when there is one. Only the bot database —
- * amoCRM is never read for analytics.
+ * the CRM is never read for analytics.
  *
  * Manba per event: bot_kirdi / planirovka_korildi / xonadon_korildi — the Mijoz's last Manba
  * at that moment; ariza — `ariza.manba`; yozilish / keldi — their Ariza's.

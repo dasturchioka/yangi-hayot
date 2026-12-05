@@ -26,7 +26,7 @@ const SXEMA_NOMI = {
 const foiz = (n: number) => `${String(n).replace('.', ',')}%`;
 const som = (n: number) => `${formatSom(n)} so'm`;
 
-/** Note lines managers read in amoCRM (TZ 8-bo'lim: sxema, narx, boshlang'ich to'lov, muddat, stavka, to'lov). */
+/** Note lines managers read in the CRM (TZ 8-bo'lim: sxema, narx, boshlang'ich to'lov, muddat, stavka, to'lov). */
 export function hisobIzohi(k: KalkulyatorKirish, n: KalkulyatorNatija): string[] {
   const lines = [
     `Sxema: ${SXEMA_NOMI[n.sxema]}`,

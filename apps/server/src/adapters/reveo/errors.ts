@@ -1,5 +1,5 @@
 /**
- * Errors of the CRM ports (Reveo CRM; amoCRM until it is removed).
+ * Errors of the Reveo CRM port.
  *
  *   401                              → CrmAuthError (retrying will not help; the admin is alerted)
  *   5xx, 429, timeout, network error → CrmUnavailableError (the caller retries later)

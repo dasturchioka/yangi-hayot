@@ -165,20 +165,18 @@ describe('admin: ko\'rish kunlari va vaqtlari', () => {
   });
 });
 
-describe("admin: Loyiha's ko'rsatuv manzili and amoCRM mas'ul", () => {
-  it('are edited with the Loyiha and used by new bookings', async () => {
+describe("admin: Loyiha's ko'rsatuv manzili", () => {
+  it('is edited with the Loyiha and used by new bookings', async () => {
     const headers = await adminLogin(t, 'administrator');
     const l = await seedLoyiha(t.db, { nomi: 'Jozibali Maskan', bloklar: [blok('A', [{}])] });
 
     const res = await admin('PATCH', `/katalog/loyihalar/${l.id}`, headers, {
       korsatuvManzili: { uz: 'Sotuv ofisi, Buyuk Ipak yo\'li 1', ru: 'Офис продаж, Буюк Ипак йули 1' },
-      crmMasulId: '8123',
     });
 
     expect(res.statusCode).toBe(200);
-    expect(res.json().loyiha).toMatchObject({ korsatuvManzili: { uz: "Sotuv ofisi, Buyuk Ipak yo'li 1" }, crmMasulId: '8123' });
+    expect(res.json().loyiha).toMatchObject({ korsatuvManzili: { uz: "Sotuv ofisi, Buyuk Ipak yo'li 1" } });
     await yozil(aziz, l.id, '2026-11-24', '10:00');
     expect(bitimlar(t.reveo)[0]!.notes[0]).toContain("Ko'rsatuv manzili: Sotuv ofisi, Buyuk Ipak yo'li 1");
-    expect((await admin('PATCH', `/katalog/loyihalar/${l.id}`, headers, { crmMasulId: 'abc' })).statusCode).toBe(400);
   });
 });

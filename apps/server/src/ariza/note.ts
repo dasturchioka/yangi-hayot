@@ -3,7 +3,7 @@ import { ARIZA_TURI } from './turlar';
 
 /** Catalog context of an Ariza, frozen when it is created. */
 export interface ArizaKontekst {
-  loyiha: { id: number; nomi: string; responsibleId: string | null };
+  loyiha: { id: number; nomi: string };
   blok: string | null;
   planirovka: { id: number; xonalar: number; maydon: number; nomi: string | null; narx: number | null } | null;
   /** The Xonadon the Ariza is about (#25); narx = its own, else the Planirovka's qo'lda narx. Absent in older rows. */
@@ -24,7 +24,7 @@ export interface NoteSource {
   izoh: string[];
 }
 
-/** «455 500 000» — thin groups of three, plain spaces (amoCRM and Telegram show them as is). */
+/** «455 500 000» — thin groups of three, plain spaces (the CRM and Telegram show them as is). */
 export function formatSom(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
