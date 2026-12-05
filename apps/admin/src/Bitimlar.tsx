@@ -8,8 +8,9 @@ import {
 import { Select } from '@yh/ui/select';
 import { useEffect, useRef, useState } from 'react';
 import { adminApi, errorText } from './api';
+import { BitimKartochka } from './BitimKarta';
 import { Checkbox } from './controls';
-import { qachon } from './format';
+import { formatPhone, qachon, summa } from './format';
 import { Icon } from './icons';
 import './bitimlar.css';
 
@@ -41,6 +42,8 @@ export const bitimHref = (id: string) => `#/bitimlar/${encodeURIComponent(id)}`;
 export function BitimlarScreen({ admin }: { admin: AdminDto }) {
   const bitimId = useBitimId();
   const [meta, setMeta] = useState<AdminBitimlarMetaResponse | null>(null);
+  /** The Bitim as the card last saw it: its row in the kept list shows the same. */
+  const [yangilangan, setYangilangan] = useState<AdminBitimDto | null>(null);
 
   useEffect(() => {
     adminApi<AdminBitimlarMetaResponse>('GET', '/bitimlar/meta').then(setMeta, () => setMeta(null));
@@ -61,9 +64,9 @@ export function BitimlarScreen({ admin }: { admin: AdminDto }) {
         </p>
       )}
       <div hidden={bitimId !== null} className="stack wide bitim-list">
-        <BitimlarRoyxati meta={meta} />
+        <BitimlarRoyxati meta={meta} yangilangan={yangilangan} />
       </div>
-      {bitimId !== null && <BitimKartochka id={bitimId} />}
+      {bitimId !== null && <BitimKartochka id={bitimId} onBitim={setYangilangan} />}
     </div>
   );
 }
@@ -91,7 +94,13 @@ function query(f: Filtr, cursor?: string): string {
   return q.toString();
 }
 
-function BitimlarRoyxati({ meta }: { meta: AdminBitimlarMetaResponse | null }) {
+function BitimlarRoyxati({
+  meta,
+  yangilangan,
+}: {
+  meta: AdminBitimlarMetaResponse | null;
+  yangilangan: AdminBitimDto | null;
+}) {
   const [filtr, setFiltr] = useState<Filtr>(BOSH_FILTR);
   const [qidiruv, setQidiruv] = useState('');
   const [rows, setRows] = useState<AdminBitimDto[] | null>(null);
@@ -134,6 +143,25 @@ function BitimlarRoyxati({ meta }: { meta: AdminBitimlarMetaResponse | null }) {
     setRows(null);
     void load(filtr);
   }, [filtr]);
+
+  // An edit made on the card shows in its row (the row stays where it was until the list reloads).
+  useEffect(() => {
+    if (!yangilangan) return;
+    setRows((old) =>
+      old?.map((b) =>
+        b.id === yangilangan.id
+          ? {
+              ...yangilangan,
+              contact: yangilangan.contact && {
+                id: yangilangan.contact.id,
+                name: yangilangan.contact.name,
+                phones: yangilangan.contact.phones,
+              },
+            }
+          : b,
+      ) ?? old,
+    );
+  }, [yangilangan]);
 
   const set = (patch: Partial<Filtr>) => setFiltr((f) => ({ ...f, ...patch }));
   const pipeline = meta?.pipelines.find((p) => p.id === filtr.pipelineId);
@@ -295,29 +323,4 @@ function BitimlarRoyxati({ meta }: { meta: AdminBitimlarMetaResponse | null }) {
       </section>
     </>
   );
-}
-
-/** Until the card (#35): where the link leads, and the way back. */
-function BitimKartochka({ id }: { id: string }) {
-  return (
-    <section className="card stack">
-      <a href="#/bitimlar" className="muted small">
-        ← Bitimlar
-      </a>
-      <h1 className="h2">Bitim {id}</h1>
-      <p className="muted">Bitim kartochkasi keyingi bosqichda qo'shiladi.</p>
-    </section>
-  );
-}
-
-/** «+998 90 123 45 67»; other numbers as Reveo CRM has them. */
-function formatPhone(p: string): string {
-  const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(p);
-  return m ? `+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
-}
-
-function summa(amount: number | null, currency: string | null): string {
-  if (amount === null) return '—';
-  const n = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount).replace(/\s/g, '\u00a0');
-  return `${n} ${currency === 'UZS' || currency === null ? "so'm" : currency}`;
 }

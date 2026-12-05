@@ -99,3 +99,239 @@
 .bitim-stage.lost {
   color: var(--yh-status-sold-fg);
 }
+
+/* ---- Bitim kartochkasi (#35) ---- */
+
+.bitim-orqaga {
+  justify-self: start;
+  text-decoration: none;
+}
+
+.bitim-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-12);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.bitim-head-text {
+  gap: var(--yh-space-4);
+  min-width: 0;
+}
+
+.bitim-head-text .h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bitim-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-8);
+  align-items: center;
+  margin: 0;
+}
+
+.bitim-head-meta .bitim-stage {
+  font: var(--yh-label);
+}
+
+.bitim-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-12);
+  align-items: center;
+}
+
+.bitim-saqlandi {
+  display: inline-flex;
+  gap: var(--yh-space-4);
+  align-items: center;
+  color: var(--yh-status-free-fg);
+  font: var(--yh-caption);
+}
+
+.bitim-karta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--yh-space-12);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .bitim-karta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bitim-karta .title {
+  margin: 0;
+}
+
+.bitim-pul {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr);
+  gap: var(--yh-space-12);
+  align-items: end;
+}
+
+.bitim-fieldset {
+  display: grid;
+  gap: var(--yh-space-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.bitim-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--yh-space-8);
+  font: var(--yh-label);
+  color: var(--yh-muted);
+}
+
+.bitim-field-head {
+  display: flex;
+  gap: var(--yh-space-8);
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+/* .field input styles text boxes; a checkbox inside a field keeps its own box. */
+.bitim-field input.checkbox-input {
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  border-width: 1.5px;
+}
+
+.bitim-ikki {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--yh-space-12);
+  align-items: end;
+}
+
+.bitim-ikki input,
+.bitim-pul input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.bitim-majburiy {
+  color: var(--yh-status-sold-fg);
+}
+
+.link-button.bitim-tozala {
+  color: var(--yh-primary);
+  font: var(--yh-caption);
+}
+
+.bitim-multi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-8) var(--yh-space-20);
+}
+
+.bitim-json {
+  font: var(--yh-caption);
+  overflow-wrap: anywhere;
+}
+
+button.bitim-bosh-tugma {
+  justify-self: start;
+}
+
+.bitim-majburiylar {
+  padding: var(--yh-space-12);
+  border-radius: var(--yh-radius-control);
+  background: var(--yh-surface);
+}
+
+.bitim-majburiylar p {
+  margin: 0;
+}
+
+.bitim-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--yh-space-8) var(--yh-space-20);
+  margin: 0;
+  font: var(--yh-caption);
+}
+
+.bitim-kv dt {
+  color: var(--yh-muted);
+}
+
+.bitim-kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bitim-teglar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-4);
+}
+
+.bitim-mijoz p {
+  margin: 0;
+}
+
+.badge.bitim-shu {
+  margin-left: var(--yh-space-8);
+}
+
+.bitim-tarix {
+  display: grid;
+  gap: var(--yh-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--yh-caption);
+}
+
+.bitim-ok {
+  color: var(--yh-status-free-fg);
+}
+
+.bitim-rad {
+  color: var(--yh-status-sold-fg);
+}
+
+/* ---- Kontakt va vazifa (#36) ---- */
+
+.bitim-telefon {
+  display: flex;
+  gap: var(--yh-space-4);
+  align-items: center;
+}
+
+.bitim-telefon input {
+  flex: 1;
+  min-width: 0;
+}
+
+.field .link-button.bitim-tozala {
+  justify-self: start;
+}
+
+.bitim-karta textarea {
+  resize: vertical;
+}
+
+.bitim-natija {
+  margin: 0;
+  padding: var(--yh-space-8) var(--yh-space-12);
+  border-radius: var(--yh-radius-control);
+  background: var(--yh-status-free-bg);
+  color: var(--yh-status-free-fg);
+}
+
+.bitim-tugmalar {
+  justify-content: flex-end;
+}

@@ -41,6 +41,7 @@ import { createYozilishlar, type Yozilishlar } from './yozilish/yozilish';
 import { createSevimlilar } from './sevimlilar/sevimlilar';
 import { adminSkoringRoutes } from './routes/admin-skoring';
 import { reveoWebhookRoutes } from './routes/reveo-webhook';
+import { createBitimTahrir } from './reveo/bitim-tahrir';
 import { createDealRefresh, type DealRefresh } from './reveo/deal-refresh';
 import { createSkoring, type Skoring } from './skoring/skoring';
 import { createTaklif } from './taklif/taklif';
@@ -127,6 +128,7 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
   app.addHook('onClose', () => reveoRefresh.idle()); // a background run must not outlive the pool
 
   const taklif = createTaklif({ db: deps.db, miniAppLink: deps.config.miniAppLink });
+  const bitimTahrir = createBitimTahrir(deps);
 
   app.get('/health', async () => ({ ok: true }));
   app.register(
@@ -163,8 +165,8 @@ export function buildApp(deps: AppDeps, opts: { logger?: boolean } = {}) {
   );
   app.register(
     async (scope) => {
-      requireAdmin(scope, deps); // both roles: Bitimlar are the Menejer's daily work (#34)
-      await adminBitimlarRoutes(scope, { db: deps.db, connected: deps.config.reveo.connected });
+      requireAdmin(scope, deps); // both roles: Bitimlar are the Menejer's daily work (#34, #35)
+      await adminBitimlarRoutes(scope, { db: deps.db, connected: deps.config.reveo.connected, tahrir: bitimTahrir });
     },
     { prefix: '/admin/api' },
   );

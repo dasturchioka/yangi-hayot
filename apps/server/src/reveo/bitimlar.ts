@@ -1,11 +1,18 @@
 import {
   BITIM_MASULSIZ,
+  type AdminBitimAuditDto,
   type AdminBitimDto,
+  type AdminBitimFieldDto,
+  type AdminBitimKartaDto,
+  type AdminBitimMijozDto,
+  type AdminBitimMuharrirMeta,
   type AdminBitimlarMetaResponse,
   type AdminBitimlarResponse,
+  type ArizaTuri,
   type BitimBosqichTuri,
 } from '@yh/shared';
 import type pg from 'pg';
+import { ARIZA_TURI } from '../ariza/turlar';
 
 /**
  * Admin-panel «Bitimlar» list (#34): reads only the Reveo CRM cache
@@ -202,4 +209,164 @@ export async function bitimlarMeta(db: pg.Pool, connected: boolean): Promise<Adm
     members: members.rows,
     missingFieldIds: sync.rows[0]?.missing_field_ids ?? [],
   };
+}
+
+// ── Bitim kartochkasi (#35) ──────────────────────────────────────────────
+
+interface KartaRow extends Row {
+  contact_emails: string[] | null;
+  source: string | null;
+  lost_reason: string | null;
+  fields: Record<string, unknown>;
+  tags: string[];
+  created_at: Date;
+  closed_at: Date | null;
+}
+
+/** The cached deal with its contact and the names of its pipeline, stage and assignee; null if not cached. */
+export async function bitimKarta(db: pg.Pool, id: string): Promise<AdminBitimKartaDto | null> {
+  const { rows } = await db.query<KartaRow>(
+    `SELECT d.id, d.title, d.pipeline_id, p.name AS pipeline_name, d.stage_id, s.name AS stage_name, d.stage_kind,
+            d.assignee_id, m.name AS assignee_name, d.contact_id, c.name AS contact_name, c.phones AS contact_phones,
+            c.emails AS contact_emails, d.amount, d.currency, d.inbox, d.source, d.lost_reason, d.fields, d.tags,
+            EXISTS (SELECT 1 FROM ariza a WHERE a.crm_bitim_id = d.id) AS botdan,
+            d.created_at, d.updated_at, d.closed_at, '' AS updated_key
+       FROM reveo_deal d
+       LEFT JOIN reveo_contact c ON c.id = d.contact_id
+       LEFT JOIN reveo_pipeline p ON p.id = d.pipeline_id
+       LEFT JOIN reveo_stage s ON s.pipeline_id = d.pipeline_id AND s.id = d.stage_id
+       LEFT JOIN reveo_member m ON m.id = d.assignee_id
+      WHERE d.id = $1`,
+    [id],
+  );
+  const r = rows[0];
+  if (!r) return null;
+  const row = toDto(r);
+  return {
+    ...row,
+    contact: row.contact && { ...row.contact, emails: r.contact_emails ?? [] },
+    source: r.source,
+    lostReason: r.lost_reason,
+    fields: r.fields ?? {},
+    tags: r.tags ?? [],
+    createdAt: r.created_at.toISOString(),
+    closedAt: r.closed_at?.toISOString() ?? null,
+  };
+}
+
+/**
+ * Mijozlar linked to the deal: one of their Arizalar went into it, or into its
+ * contact (a deal opened by hand in Reveo CRM for a known contact). No phone
+ * matching. Each with all their Arizalar, newest first.
+ */
+export async function bitimMijozlari(db: pg.Pool, dealId: string, contactId: string | null): Promise<AdminBitimMijozDto[]> {
+  const { rows } = await db.query<{
+    telegram_id: string;
+    name: string;
+    username: string | null;
+    phone: string | null;
+    ariza_id: number;
+    tur: ArizaTuri;
+    created_at: Date;
+    loyiha_nomi: string | null;
+    crm_status: 'pending' | 'sent' | 'failed';
+    crm_bitim_id: string | null;
+  }>(
+    `SELECT m.telegram_id::text AS telegram_id, m.name, m.username, m.phone,
+            a.id AS ariza_id, a.tur, a.created_at, a.kontekst->'loyiha'->>'nomi' AS loyiha_nomi, a.crm_status, a.crm_bitim_id
+       FROM mijoz m JOIN ariza a ON a.mijoz_id = m.telegram_id
+      WHERE m.telegram_id IN (SELECT mijoz_id FROM ariza
+                               WHERE crm_bitim_id = $1 OR ($2::text IS NOT NULL AND crm_contact_id = $2))
+      ORDER BY m.telegram_id, a.created_at DESC, a.id DESC`,
+    [dealId, contactId],
+  );
+  const byMijoz = new Map<string, AdminBitimMijozDto>();
+  for (const r of rows) {
+    let m = byMijoz.get(r.telegram_id);
+    if (!m) {
+      m = { telegramId: r.telegram_id, name: r.name, username: r.username, phone: r.phone, arizalar: [] };
+      byMijoz.set(r.telegram_id, m);
+    }
+    m.arizalar.push({
+      id: r.ariza_id,
+      tur: r.tur,
+      turNomi: ARIZA_TURI[r.tur]?.nomi ?? r.tur,
+      createdAt: r.created_at.toISOString(),
+      loyihaNomi: r.loyiha_nomi,
+      crmStatus: r.crm_status,
+      buBitimda: r.crm_bitim_id === dealId,
+    });
+  }
+  // The Mijoz with the newest Ariza first.
+  return [...byMijoz.values()].sort((a, b) => b.arizalar[0]!.createdAt.localeCompare(a.arizalar[0]!.createdAt));
+}
+
+/** The card editors' options: every pipeline with its stages and lost reasons, all fields, the members. */
+export async function muharrirMeta(db: pg.Pool): Promise<AdminBitimMuharrirMeta> {
+  const [pipelines, stages, fields, members] = await Promise.all([
+    db.query<{ id: string; name: string; lost_reasons: string[] }>(
+      'SELECT id, name, lost_reasons FROM reveo_pipeline ORDER BY sort_order, id',
+    ),
+    db.query<{ pipeline_id: string; id: string; name: string; kind: BitimBosqichTuri }>(
+      'SELECT pipeline_id, id, name, kind FROM reveo_stage ORDER BY sort_order, id',
+    ),
+    db.query<{
+      id: string;
+      name: string;
+      type: string;
+      options: string[] | null;
+      entity: 'deal' | 'contact';
+      required_stage_ids: string[];
+      group_name: string | null;
+    }>('SELECT id, name, type, options, entity, required_stage_ids, group_name FROM reveo_field ORDER BY sort_order, id'),
+    db.query<{ id: string; name: string; active: boolean }>(
+      'SELECT id, name, active FROM reveo_member ORDER BY active DESC, name, id',
+    ),
+  ]);
+  return {
+    pipelines: pipelines.rows.map((p) => ({
+      id: p.id,
+      name: p.name,
+      stages: stages.rows.filter((s) => s.pipeline_id === p.id).map((s) => ({ id: s.id, name: s.name, kind: s.kind })),
+      lostReasons: Array.isArray(p.lost_reasons) ? p.lost_reasons : [],
+    })),
+    fields: fields.rows.map(
+      (f): AdminBitimFieldDto => ({
+        id: f.id,
+        name: f.name,
+        type: f.type,
+        options: f.options,
+        entity: f.entity,
+        requiredStageIds: f.required_stage_ids,
+        groupName: f.group_name,
+      }),
+    ),
+    members: members.rows,
+  };
+}
+
+/** The deal's last admin-panel edit attempts, newest first. */
+export async function bitimTarixi(db: pg.Pool, dealId: string, limit = 20): Promise<AdminBitimAuditDto[]> {
+  const { rows } = await db.query<{
+    created_at: Date;
+    admin_id: number | null;
+    nomi: string | null;
+    action: AdminBitimAuditDto['action'];
+    request: unknown;
+    result: string;
+  }>(
+    `SELECT b.created_at, b.admin_id, u.nomi, b.action, b.request, b.result
+       FROM bitim_audit b LEFT JOIN admin_user u ON u.id = b.admin_id
+      WHERE b.deal_id = $1
+      ORDER BY b.created_at DESC, b.id DESC
+      LIMIT $2`,
+    [dealId, limit],
+  );
+  return rows.map((r) => ({
+    at: r.created_at.toISOString(),
+    admin: r.admin_id === null ? null : { id: r.admin_id, nomi: r.nomi ?? '' },
+    action: r.action,
+    request: r.request,
+    result: r.result,
+  }));
 }
