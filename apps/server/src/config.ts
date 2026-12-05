@@ -66,6 +66,11 @@ const EnvSchema = z.object({
 /** Reveo CRM settings the app sees. The API key is not here: it stays inside the HTTP adapter. */
 export interface ReveoSettings {
   baseUrl: string;
+  /**
+   * A real key is configured (HttpReveoCrm). False: the server runs on the in-memory
+   * fake and the admin-panel shows «Reveo ulanmagan». Only this flag, never the key.
+   */
+  connected: boolean;
   /** Signing key of incoming webhooks (`whsec_…`); server-side only. */
   webhookSecret?: string;
   pipelineId?: string;
@@ -114,6 +119,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     mediaDir: e.MEDIA_DIR,
     reveo: {
       baseUrl: e.REVEO_CRM_BASE_URL,
+      connected: e.REVEO_CRM_API_KEY !== undefined,
       apiKey: e.REVEO_CRM_API_KEY,
       webhookSecret: e.REVEO_CRM_WEBHOOK_SECRET,
       pipelineId: e.REVEO_CRM_PIPELINE_ID,

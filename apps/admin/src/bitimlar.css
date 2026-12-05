@@ -1,0 +1,101 @@
+/* ---- «Bitimlar» (#34): Reveo CRM deals from the cache ---- */
+
+.bitim-banner {
+  margin: 0;
+  padding: var(--yh-space-12) var(--yh-space-20);
+  border-radius: var(--yh-radius-control);
+  background: var(--yh-status-reserved-bg);
+  color: var(--yh-status-reserved-fg);
+}
+
+/* The list stays mounted under an open card (Back keeps filters and pages); .stack would override [hidden]. */
+.bitim-list[hidden] {
+  display: none;
+}
+
+.bitim-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-12);
+  align-items: center;
+  padding: var(--yh-space-20);
+  border-bottom: 1px solid var(--yh-line);
+}
+
+.bitim-search {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: var(--yh-space-8);
+  min-height: var(--yh-button-h-secondary);
+  padding: 0 var(--yh-space-12);
+  background: var(--yh-surface);
+  border-radius: var(--yh-radius-control);
+  color: var(--yh-muted);
+}
+
+.bitim-search:focus-within {
+  box-shadow: 0 0 0 2px var(--yh-primary);
+}
+
+.bitim-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font: var(--yh-body);
+  color: var(--yh-ink);
+  outline: none;
+}
+
+.bitim-search input::placeholder {
+  color: var(--yh-muted);
+}
+
+.bitim-filtr {
+  flex: 0 1 200px;
+  min-width: 160px;
+}
+
+.bitim-table td {
+  vertical-align: top;
+}
+
+.bitim-table td a {
+  color: var(--yh-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bitim-table tr:hover td a,
+.bitim-table td a:focus-visible {
+  color: var(--yh-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bitim-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-4);
+  margin-left: var(--yh-space-8);
+  vertical-align: middle;
+}
+
+.badge.kiruvchi {
+  background: var(--yh-status-reserved-bg);
+  color: var(--yh-status-reserved-fg);
+}
+
+.badge.botdan {
+  background: var(--yh-surface);
+  color: var(--yh-muted);
+}
+
+.bitim-stage.won {
+  color: var(--yh-status-free-fg);
+}
+
+.bitim-stage.lost {
+  color: var(--yh-status-sold-fg);
+}

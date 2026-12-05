@@ -23,9 +23,13 @@ export const TEST_AI_API_KEY = 'test-ai-api-key-0123456789';
 /** Direct Mini App link share links are built on. */
 export const TEST_MINIAPP_LINK = 'https://t.me/YangiHayotTestBot/app';
 
-/** Reveo CRM settings of the test app: the fake's default account, every field and the meeting task type set. */
+/**
+ * Reveo CRM settings of the test app: the fake's default account, every field and the meeting task type set.
+ * `connected: false` as in dev without a key (the app runs on FakeReveoCrm).
+ */
 export const TEST_REVEO_SETTINGS: ReveoSettings = {
   baseUrl: 'https://crm.reveo.test/api/v1',
+  connected: false,
   webhookSecret: 'whsec_test_0123456789abcdef',
   pipelineId: FAKE_REVEO.pipelineId,
   fields: { ...FAKE_REVEO.fields },

@@ -1,12 +1,14 @@
 import type { TaklifchiDto, TaklifchilarResponse, TaklifMijozDto, TaklifQilinganlarResponse } from '@yh/shared';
 import { useEffect, useState } from 'react';
 import { adminApi, errorText } from './api';
+import { bitimHref } from './Bitimlar';
 import { qachon } from './format';
 
 /**
  * «Takliflar» (UF-6 qabul): Mijozlar who invited others, and for the chosen
- * one — the invited Mijozlar with their Reveo CRM Bitimlar. No bonuses or «uy
- * oldi» here: the Bitim status is checked in the CRM (S12).
+ * one — the invited Mijozlar with their Reveo CRM Bitimlar (each opens its
+ * card in «Bitimlar», #34). No bonuses or «uy oldi» here: the Bitim status is
+ * checked there (S12).
  */
 export function TakliflarScreen() {
   const [rows, setRows] = useState<TaklifchiDto[] | null>(null);
@@ -137,7 +139,7 @@ function TaklifQilinganlar({ telegramId }: { telegramId: string }) {
                   <ul className="bitimlar">
                     {m.bitimlar.map((b) => (
                       <li key={b.id}>
-                        <span>Bitim {b.id}</span>
+                        <a href={bitimHref(b.id)}>Bitim {b.id}</a>
                         <span className="muted small">
                           {' '}
                           · {b.arizalarSoni} ta Ariza · {qachon(b.oxirgiArizaAt)}

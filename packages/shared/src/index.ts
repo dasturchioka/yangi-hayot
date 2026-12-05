@@ -12,6 +12,7 @@ import type { Daraja } from './skoring';
 export * from './dojim';
 export * from './shaxmatka';
 export * from './rasm';
+export * from './bitim';
 import type { StartDto } from './start';
 
 export const LANGS = ['ru', 'uz'] as const;
