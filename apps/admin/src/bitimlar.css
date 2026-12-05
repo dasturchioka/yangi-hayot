@@ -199,6 +199,28 @@
   align-items: baseline;
 }
 
+/* .field input styles text boxes; a checkbox inside a field keeps its own box. */
+.bitim-field input.checkbox-input {
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  border-width: 1.5px;
+}
+
+.bitim-ikki {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--yh-space-12);
+  align-items: end;
+}
+
+.bitim-ikki input,
+.bitim-pul input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .bitim-majburiy {
   color: var(--yh-status-sold-fg);
 }
@@ -279,4 +301,37 @@ button.bitim-bosh-tugma {
 
 .bitim-rad {
   color: var(--yh-status-sold-fg);
+}
+
+/* ---- Kontakt va vazifa (#36) ---- */
+
+.bitim-telefon {
+  display: flex;
+  gap: var(--yh-space-4);
+  align-items: center;
+}
+
+.bitim-telefon input {
+  flex: 1;
+  min-width: 0;
+}
+
+.field .link-button.bitim-tozala {
+  justify-self: start;
+}
+
+.bitim-karta textarea {
+  resize: vertical;
+}
+
+.bitim-natija {
+  margin: 0;
+  padding: var(--yh-space-8) var(--yh-space-12);
+  border-radius: var(--yh-radius-control);
+  background: var(--yh-status-free-bg);
+  color: var(--yh-status-free-fg);
+}
+
+.bitim-tugmalar {
+  justify-content: flex-end;
 }

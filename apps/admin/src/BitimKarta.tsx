@@ -3,11 +3,14 @@ import type {
   AdminBitimFieldDto,
   AdminBitimKartaDto,
   AdminBitimKartaResponse,
+  AdminBitimKontaktPatch,
   AdminBitimMijozDto,
   AdminBitimMuharrirMeta,
   AdminBitimPatch,
   AdminBitimRequiredFieldsDetails,
   AdminBitimSaqlandiResponse,
+  AdminBitimVazifaBody,
+  AdminBitimVazifaResponse,
   AdminBitimXato,
 } from '@yh/shared';
 import { DatePicker } from '@yh/ui/date';
@@ -218,8 +221,8 @@ function FieldInput({
   }
   if (CHECKBOX_TYPES.has(field.type)) {
     return (
-      <Checkbox checked={value === true} onChange={(e) => onChange(e.target.checked ? true : null)}>
-        {field.name}
+      <Checkbox aria-label={label} checked={value === true} onChange={(e) => onChange(e.target.checked ? true : null)}>
+        Ha
       </Checkbox>
     );
   }
@@ -339,12 +342,12 @@ interface BosqichBoshi {
 
 /**
  * Bitim kartochkasi (#35): every field, tags, source, inbox, the linked Mijoz
- * and their Arizalar; stage, fields, assignee, title and amount are edited here.
- * Each save goes to Reveo CRM first; the card then shows what Reveo CRM
+ * and their Arizalar; stage, fields, assignee, title and amount are edited here,
+ * the contact and a new task too (#36). Each save goes to Reveo CRM first; the card then shows what Reveo CRM
  * answered. A 409 opens «Bitim boshqa bosqichga o'tgan» and resends with the
  * new stage when confirmed; `required_fields` opens the stage dialog with them.
  */
-export function BitimKartochka({ id }: { id: string }) {
+export function BitimKartochka({ id, onBitim }: { id: string; onBitim?: (b: AdminBitimKartaDto) => void }) {
   const [data, setData] = useState<AdminBitimKartaResponse | null>(null);
   const [loadError, setLoadError] = useState('');
   const [bosqichOchiq, setBosqichOchiq] = useState(false);
@@ -379,6 +382,12 @@ export function BitimKartochka({ id }: { id: string }) {
   }, [saqlandi]);
 
   const setBitim = (bitim: AdminBitimKartaDto) => setData((d) => d && { ...d, bitim });
+
+  // The list kept under the card shows what the card shows.
+  const shown = data?.bitim;
+  useEffect(() => {
+    if (shown) onBitim?.(shown);
+  }, [shown, onBitim]);
 
   const saqla: Saqla = useCallback(
     async (body) => {
@@ -458,7 +467,13 @@ export function BitimKartochka({ id }: { id: string }) {
           <FieldlarForm key={`f${bitim.updatedAt}`} bitim={bitim} meta={meta} saqla={saqla} />
         </div>
         <div className="stack bitim-ustun">
-          <KontaktKarta bitim={bitim} />
+          <KontaktKarta bitimId={bitim.id} contact={bitim.contact} onBitim={setBitim} onUrinish={() => void load()} />
+          <VazifaForm
+            key={`v${bitim.assignee?.id ?? ''}`}
+            bitim={bitim}
+            meta={meta}
+            onUrinish={() => void load()}
+          />
           <MalumotKarta bitim={bitim} pipelineName={pipeline?.name ?? null} />
           <MijozlarKarta mijozlar={data.mijozlar} />
           <TarixKarta tarix={data.tarix} />
@@ -527,6 +542,15 @@ function ozgarishlar(request: unknown): string {
 
 const MASUL_YOQ = '';
 
+/** Assignee choices: Reveo CRM members (inactive marked), plus the deal's assignee if the meta does not know them yet. */
+function xodimlar(meta: AdminBitimMuharrirMeta, bitim: AdminBitimKartaDto): { value: string; label: string }[] {
+  const members = meta.members.map((m) => ({ value: m.id, label: m.active ? m.name : `${m.name} (nofaol)` }));
+  if (bitim.assignee && !members.some((m) => m.value === bitim.assignee!.id)) {
+    members.push({ value: bitim.assignee.id, label: bitim.assignee.name ?? bitim.assignee.id });
+  }
+  return members;
+}
+
 function AsosiyForm({ bitim, meta, saqla }: { bitim: AdminBitimKartaDto; meta: AdminBitimMuharrirMeta; saqla: Saqla }) {
   const [title, setTitle] = useState(bitim.title);
   const [amount, setAmount] = useState(bitim.amount === null ? '' : String(bitim.amount));
@@ -541,11 +565,7 @@ function AsosiyForm({ bitim, meta, saqla }: { bitim: AdminBitimKartaDto; meta: A
   if (currency !== (bitim.currency ?? 'UZS') && (parsed ?? bitim.amount) !== null) body.currency = currency;
   if (assignee !== (bitim.assignee?.id ?? MASUL_YOQ)) body.assigneeId = assignee === MASUL_YOQ ? null : assignee;
   const dirty = Object.keys(body).length > 0 || (Number.isNaN(parsed) && amount !== '');
-
-  const members = meta.members.map((m) => ({ value: m.id, label: m.active ? m.name : `${m.name} (nofaol)` }));
-  if (bitim.assignee && !members.some((m) => m.value === bitim.assignee!.id)) {
-    members.push({ value: bitim.assignee.id, label: bitim.assignee.name ?? bitim.assignee.id });
-  }
+  const members = xodimlar(meta, bitim);
 
   async function submit() {
     if (Number.isNaN(parsed)) {
@@ -859,32 +879,217 @@ function KonfliktForm({
   );
 }
 
-// ── Read-only parts ───────────────────────────────────────────────────────
+// ── Contact and a new task (#36) ──────────────────────────────────────────
 
-function KontaktKarta({ bitim }: { bitim: AdminBitimKartaDto }) {
-  const c = bitim.contact;
-  return (
-    <section className="card stack">
-      <h2 className="title">Kontakt</h2>
-      {c ? (
-        <dl className="bitim-kv">
-          <dt>Ism</dt>
-          <dd>{c.name || <span className="muted">Ismsiz</span>}</dd>
-          <dt>Telefon</dt>
-          <dd>{c.phones.length ? c.phones.map((p) => <div key={p}>{formatPhone(p)}</div>) : '—'}</dd>
-          {c.emails.length > 0 && (
-            <>
-              <dt>Email</dt>
-              <dd>{c.emails.join(', ')}</dd>
-            </>
-          )}
-        </dl>
-      ) : (
+const MAX_TELEFON = 10;
+const raqamlar = (p: string) => p.replace(/\D/g, '');
+
+/**
+ * The deal's contact in Reveo CRM: name and up to 10 phones (the whole list is
+ * replaced). The Mijoz's own phone in the bot does not change.
+ */
+function KontaktKarta({
+  bitimId,
+  contact,
+  onBitim,
+  onUrinish,
+}: {
+  bitimId: string;
+  contact: AdminBitimKartaDto['contact'];
+  onBitim: (b: AdminBitimKartaDto) => void;
+  onUrinish: () => void;
+}) {
+  if (!contact) {
+    return (
+      <section className="card stack">
+        <h2 className="title">Kontakt</h2>
         <p className="muted">Bitimga kontakt biriktirilmagan</p>
-      )}
-    </section>
+      </section>
+    );
+  }
+  return <KontaktForm key={JSON.stringify(contact)} bitimId={bitimId} contact={contact} onBitim={onBitim} onUrinish={onUrinish} />;
+}
+
+function KontaktForm({
+  bitimId,
+  contact,
+  onBitim,
+  onUrinish,
+}: {
+  bitimId: string;
+  contact: NonNullable<AdminBitimKartaDto['contact']>;
+  onBitim: (b: AdminBitimKartaDto) => void;
+  onUrinish: () => void;
+}) {
+  const [name, setName] = useState(contact.name ?? '');
+  const [phones, setPhones] = useState<string[]>(() => (contact.phones.length ? contact.phones.map(formatPhone) : ['']));
+  const [state, setState] = useState<SaveState>({ kind: 'idle' });
+
+  const body: AdminBitimKontaktPatch = {};
+  if (name.trim() !== (contact.name ?? '')) body.name = name.trim() === '' ? null : name.trim();
+  const toldirilgan = phones.map((p) => p.trim()).filter((p) => p !== '');
+  if (JSON.stringify(toldirilgan.map(raqamlar)) !== JSON.stringify(contact.phones.map(raqamlar))) body.phones = toldirilgan;
+  const dirty = Object.keys(body).length > 0;
+
+  async function submit() {
+    setState({ kind: 'saving' });
+    try {
+      const r = await adminApi<AdminBitimSaqlandiResponse>(
+        'PATCH',
+        `/bitimlar/${encodeURIComponent(bitimId)}/contact`,
+        body,
+      );
+      onBitim(r.bitim); // remounts this form with Reveo CRM's answer
+    } catch (e) {
+      setState({ kind: 'error', text: xatoMatni(e) });
+    } finally {
+      onUrinish();
+    }
+  }
+
+  return (
+    <form
+      className="card stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <h2 className="title">Kontakt</h2>
+      <label className="field">
+        <span>Ism</span>
+        <input value={name} maxLength={200} placeholder="Ismsiz" onChange={(e) => setName(e.target.value)} />
+      </label>
+      <div className="field">
+        <span>Telefonlar (ko'pi bilan {MAX_TELEFON} ta)</span>
+        {phones.map((p, i) => (
+          <div key={i} className="bitim-telefon">
+            <input
+              type="tel"
+              inputMode="tel"
+              aria-label={`Telefon ${i + 1}`}
+              placeholder="+998 90 123 45 67"
+              value={p}
+              maxLength={30}
+              onChange={(e) => setPhones((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))}
+            />
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Telefon ${i + 1} ni olib tashlash`}
+              onClick={() => setPhones((xs) => (xs.length === 1 ? [''] : xs.filter((_, j) => j !== i)))}
+            >
+              <Icon name="x" size={18} />
+            </button>
+          </div>
+        ))}
+        {phones.length < MAX_TELEFON && (
+          <button type="button" className="link-button bitim-tozala" onClick={() => setPhones((xs) => [...xs, ''])}>
+            + Telefon qo'shish
+          </button>
+        )}
+      </div>
+      {contact.emails.length > 0 && <p className="muted small">Email: {contact.emails.join(', ')}</p>}
+      <p className="muted small">
+        Kontakt Reveo CRM'da o'zgaradi (uning barcha Bitimlarida). Mijozning botdagi telefoni o'zgarmaydi.
+      </p>
+      <SaveBar state={state} dirty={dirty} />
+    </form>
   );
 }
+
+/** The next working morning: tomorrow 10:00 in the browser's time, `YYYY-MM-DDTHH:mm`. */
+function ertagaSoat10(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`;
+}
+
+/**
+ * «Vazifa qo'shish»: a task of the deal in Reveo CRM (text, deadline, assignee
+ * defaulting to the deal's). Existing tasks are not shown: the API does not give them.
+ */
+function VazifaForm({
+  bitim,
+  meta,
+  onUrinish,
+}: {
+  bitim: AdminBitimKartaDto;
+  meta: AdminBitimMuharrirMeta;
+  onUrinish: () => void;
+}) {
+  const [text, setText] = useState('');
+  const [due, setDue] = useState(ertagaSoat10);
+  const [assignee, setAssignee] = useState(bitim.assignee?.id ?? MASUL_YOQ);
+  const [busy, setBusy] = useState(false);
+  const [natija, setNatija] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function submit() {
+    const dueAt = localToIso(due);
+    if (text.trim() === '') return setNatija({ ok: false, text: 'Vazifa matnini yozing' });
+    if (!dueAt) return setNatija({ ok: false, text: 'Muddatni tanlang' });
+    setBusy(true);
+    setNatija(null);
+    try {
+      const r = await adminApi<AdminBitimVazifaResponse>('POST', `/bitimlar/${encodeURIComponent(bitim.id)}/tasks`, {
+        text: text.trim(),
+        dueAt,
+        assigneeId: assignee === MASUL_YOQ ? null : assignee,
+      } satisfies AdminBitimVazifaBody);
+      if (r.status === 'created') {
+        setNatija({ ok: true, text: `Vazifa Reveo CRM'ga qo'shildi, muddati ${qachon(r.task.dueAt)}` });
+        setText('');
+      } else {
+        setNatija({ ok: true, text: "Bunday ochiq vazifa (shu matn va muddat) allaqachon bor: yangisi qo'shilmadi" });
+      }
+    } catch (e) {
+      setNatija({ ok: false, text: xatoMatni(e) });
+    } finally {
+      setBusy(false);
+      onUrinish();
+    }
+  }
+
+  return (
+    <form
+      className="card stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <h2 className="title">Vazifa qo'shish</h2>
+      <label className="field">
+        <span>Matn</span>
+        <textarea rows={2} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <div className="bitim-ikki">
+        <label className="field">
+          <span>Muddat</span>
+          <input type="datetime-local" value={due} required onChange={(e) => setDue(e.target.value)} />
+        </label>
+        <Select<string>
+          label="Mas'ul"
+          value={assignee}
+          options={[{ value: MASUL_YOQ, label: "Mas'ul yo'q" }, ...xodimlar(meta, bitim)]}
+          onChange={setAssignee}
+        />
+      </div>
+      {natija && (
+        <p className={natija.ok ? 'bitim-natija' : 'error'} role={natija.ok ? 'status' : 'alert'}>
+          {natija.text}
+        </p>
+      )}
+      <div className="row bitim-tugmalar">
+        <button className="primary" type="submit" disabled={busy}>
+          {busy ? 'Qo‘shilmoqda…' : "Vazifa qo'shish"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ── Read-only parts ───────────────────────────────────────────────────────
 
 function MalumotKarta({ bitim, pipelineName }: { bitim: AdminBitimKartaDto; pipelineName: string | null }) {
   return (

@@ -42,6 +42,8 @@ export const bitimHref = (id: string) => `#/bitimlar/${encodeURIComponent(id)}`;
 export function BitimlarScreen({ admin }: { admin: AdminDto }) {
   const bitimId = useBitimId();
   const [meta, setMeta] = useState<AdminBitimlarMetaResponse | null>(null);
+  /** The Bitim as the card last saw it: its row in the kept list shows the same. */
+  const [yangilangan, setYangilangan] = useState<AdminBitimDto | null>(null);
 
   useEffect(() => {
     adminApi<AdminBitimlarMetaResponse>('GET', '/bitimlar/meta').then(setMeta, () => setMeta(null));
@@ -62,9 +64,9 @@ export function BitimlarScreen({ admin }: { admin: AdminDto }) {
         </p>
       )}
       <div hidden={bitimId !== null} className="stack wide bitim-list">
-        <BitimlarRoyxati meta={meta} />
+        <BitimlarRoyxati meta={meta} yangilangan={yangilangan} />
       </div>
-      {bitimId !== null && <BitimKartochka id={bitimId} />}
+      {bitimId !== null && <BitimKartochka id={bitimId} onBitim={setYangilangan} />}
     </div>
   );
 }
@@ -92,7 +94,13 @@ function query(f: Filtr, cursor?: string): string {
   return q.toString();
 }
 
-function BitimlarRoyxati({ meta }: { meta: AdminBitimlarMetaResponse | null }) {
+function BitimlarRoyxati({
+  meta,
+  yangilangan,
+}: {
+  meta: AdminBitimlarMetaResponse | null;
+  yangilangan: AdminBitimDto | null;
+}) {
   const [filtr, setFiltr] = useState<Filtr>(BOSH_FILTR);
   const [qidiruv, setQidiruv] = useState('');
   const [rows, setRows] = useState<AdminBitimDto[] | null>(null);
@@ -135,6 +143,25 @@ function BitimlarRoyxati({ meta }: { meta: AdminBitimlarMetaResponse | null }) {
     setRows(null);
     void load(filtr);
   }, [filtr]);
+
+  // An edit made on the card shows in its row (the row stays where it was until the list reloads).
+  useEffect(() => {
+    if (!yangilangan) return;
+    setRows((old) =>
+      old?.map((b) =>
+        b.id === yangilangan.id
+          ? {
+              ...yangilangan,
+              contact: yangilangan.contact && {
+                id: yangilangan.contact.id,
+                name: yangilangan.contact.name,
+                phones: yangilangan.contact.phones,
+              },
+            }
+          : b,
+      ) ?? old,
+    );
+  }, [yangilangan]);
 
   const set = (patch: Partial<Filtr>) => setFiltr((f) => ({ ...f, ...patch }));
   const pipeline = meta?.pipelines.find((p) => p.id === filtr.pipelineId);

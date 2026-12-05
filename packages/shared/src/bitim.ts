@@ -189,3 +189,32 @@ export interface AdminBitimXato {
   /** `stage_mismatch`: the deal as it is now (re-read from Reveo CRM and cached). */
   currentDeal?: AdminBitimKartaDto;
 }
+
+// ── Kontakt va vazifa (#36) ──
+
+/**
+ * PATCH /admin/api/bitimlar/:id/contact: the deal's contact in Reveo CRM. `phones`
+ * replaces the whole list (at most 10; `90 123 45 67` → `+998901234567`; blanks
+ * dropped). The Mijoz's phone in the bot does not change. Answer:
+ * AdminBitimSaqlandiResponse (`400 {code: 'no_contact'}` for a deal without one).
+ */
+export interface AdminBitimKontaktPatch {
+  /** null or blank clears. */
+  name?: string | null;
+  phones?: string[];
+}
+
+/** POST /admin/api/bitimlar/:id/tasks: a task in Reveo CRM (type `call`). */
+export interface AdminBitimVazifaBody {
+  text: string;
+  /** ISO time. */
+  dueAt: string;
+  /** Omitted → the deal's assignee; null → nobody. */
+  assigneeId?: string | null;
+}
+
+/** 201 `created`, or 200 `existing`: the same open task (text + dueAt) was already there. */
+export interface AdminBitimVazifaResponse {
+  status: 'created' | 'existing';
+  task: { id: string; text: string; type: string; dueAt: string; doneAt: string | null; assigneeId: string | null };
+}

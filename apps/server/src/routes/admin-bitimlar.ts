@@ -51,10 +51,28 @@ const PatchBody = z
   })
   .strict();
 
+/** PATCH /bitimlar/:id/contact. The limit of 10 phones and the phone format are Reveo CRM's (`bad_phones`, `bad_phone`). */
+const KontaktBody = z
+  .object({
+    name: z.string().max(1000).nullable().optional(),
+    phones: z.array(z.string().max(50)).max(50).optional(),
+  })
+  .strict();
+
+/** POST /bitimlar/:id/tasks. Empty text, a bad time: Reveo CRM's `task_empty`, `bad_due_at`, … */
+const VazifaBody = z
+  .object({
+    text: z.string().max(5000),
+    dueAt: z.string().max(100),
+    assigneeId: Id.nullable().optional(),
+  })
+  .strict();
+
 /**
- * Admin «Bitimlar» (#34, #35; both roles): the Reveo CRM deals list and its
- * filter options read from the cache only; the card and its edits, written to
- * Reveo CRM first. Mounted under /admin/api inside a `requireAdmin` scope.
+ * Admin «Bitimlar» (#34–#36; both roles): the Reveo CRM deals list and its
+ * filter options read from the cache only; the card and its edits (deal,
+ * contact, new task), written to Reveo CRM first. Mounted under /admin/api
+ * inside a `requireAdmin` scope.
  */
 export async function adminBitimlarRoutes(
   app: FastifyInstance,
@@ -93,6 +111,26 @@ export async function adminBitimlarRoutes(
     const natija = body.success
       ? await deps.tahrir.patch(req.admin.id, p.data.id, body.data)
       : await deps.tahrir.rad(req.admin.id, p.data.id, 'deal', req.body ?? null);
+    return reply.code(natija.status).send(natija.body);
+  });
+
+  app.patch('/bitimlar/:id/contact', async (req, reply) => {
+    const p = Params.safeParse(req.params);
+    if (!p.success) return reply.code(400).send({ code: 'bad_request' } satisfies AdminBitimXato);
+    const body = KontaktBody.safeParse(req.body ?? {});
+    const natija = body.success
+      ? await deps.tahrir.kontakt(req.admin.id, p.data.id, body.data)
+      : await deps.tahrir.rad(req.admin.id, p.data.id, 'contact', req.body ?? null);
+    return reply.code(natija.status).send(natija.body);
+  });
+
+  app.post('/bitimlar/:id/tasks', async (req, reply) => {
+    const p = Params.safeParse(req.params);
+    if (!p.success) return reply.code(400).send({ code: 'bad_request' } satisfies AdminBitimXato);
+    const body = VazifaBody.safeParse(req.body ?? {});
+    const natija = body.success
+      ? await deps.tahrir.vazifa(req.admin.id, p.data.id, body.data)
+      : await deps.tahrir.rad(req.admin.id, p.data.id, 'task', req.body ?? null);
     return reply.code(natija.status).send(natija.body);
   });
 }
