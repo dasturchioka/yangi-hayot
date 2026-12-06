@@ -18,6 +18,7 @@ import { api } from '../api';
 import { LoyihaRowCard, ShaharSegment, useLoyihalar, useShahar } from '../katalog/screens';
 import { Loaded } from '../katalog/parts';
 import { telHref } from '../kontent/screens';
+import { openTel } from '../telegram';
 import { KvizKirish } from '../kviz/KvizScreen';
 import { href, type Route } from '../router';
 import { TanlashQidiruv } from '../tanlash/TanlashScreen';
@@ -114,7 +115,11 @@ export function BoshScreen() {
                   <CalculatorIcon />
                   <span>{t('bosh.kalkulyator')}</span>
                 </a>
-                <a className="quick-button" href={telefon ? telHref(telefon) : `${href({ name: 'bizHaqimizda' })}#aloqa`}>
+                <a
+                  className="quick-button"
+                  href={telefon ? telHref(telefon) : `${href({ name: 'bizHaqimizda' })}#aloqa`}
+                  onClick={telefon ? (e) => openTel(e, telHref(telefon)) : undefined}
+                >
                   <PhoneIcon />
                   <span>{t('bosh.qongiroq')}</span>
                 </a>

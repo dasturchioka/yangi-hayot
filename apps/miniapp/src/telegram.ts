@@ -60,6 +60,18 @@ export function openExternal(url: string): void {
   else window.open(url, '_blank', 'noopener');
 }
 
+/**
+ * Dials a `tel:` link. A plain `<a href="tel:…">` does nothing inside Telegram on iPhone
+ * (the WebView swallows the navigation), so inside Telegram the link goes through
+ * `openLink`, which hands it to iOS. Outside Telegram the link works as usual.
+ */
+export function openTel(e: { preventDefault(): void }, href: string): void {
+  const w = webApp();
+  if (!w?.openLink || !w.initData) return;
+  e.preventDefault();
+  w.openLink(href);
+}
+
 export function showAlert(message: string): void {
   const w = webApp();
   if (w?.showAlert) w.showAlert(message);
