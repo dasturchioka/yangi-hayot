@@ -51,7 +51,7 @@ export async function handleBotEvent(deps: BotDeps, user: BotUser, event: BotEve
       if (!mijoz.langChosen || !mijoz.yashashShahri) return [askLang(mijoz)];
       return welcome(ctx, mijoz.lang);
     case 'callback':
-      return onCallback(ctx, event.data);
+      return onCallback(ctx, event.data, event.messageId);
     case 'command':
       return onCommand(ctx, event.name);
     case 'message':
@@ -179,7 +179,7 @@ function rassilkaCtx(ctx: Ctx) {
   return { db: ctx.deps.db, mijoz: ctx.mijoz, now: ctx.now };
 }
 
-async function onCallback(ctx: Ctx, data: string): Promise<BotAction[]> {
+async function onCallback(ctx: Ctx, data: string, messageId?: number): Promise<BotAction[]> {
   if (data.startsWith('bc:')) {
     return (await isAdmin(ctx.deps.db, ctx.mijoz.telegramId)) ? onRassilkaCallback(rassilkaCtx(ctx), data) : [];
   }
@@ -193,7 +193,8 @@ async function onCallback(ctx: Ctx, data: string): Promise<BotAction[]> {
     await chooseLang(ctx.deps.db, ctx.mijoz.telegramId, lang, ctx.now);
     const t = texts(lang);
     return [
-      { type: 'send', chatId: ctx.mijoz.telegramId, text: t.langSaved, keyboard: mainKeyboard(lang) },
+      // No «Til: …» confirmation: the prompt disappears and the next question follows.
+      ...(messageId !== undefined ? [{ type: 'delete' as const, chatId: ctx.mijoz.telegramId, messageId }] : []),
       { type: 'menuButton', chatId: ctx.mijoz.telegramId, text: t.menuButton },
       // After the language: «Qayerda turasiz?» (once), then the welcome.
       ...(ctx.mijoz.yashashShahri ? await welcome(ctx, lang) : [askShahar(ctx.mijoz.telegramId, lang)]),

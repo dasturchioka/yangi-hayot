@@ -17,7 +17,7 @@ const BotUserSchema = z.object({
 const BotEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start'), payload: z.string().optional() }),
   z.object({ type: z.literal('command'), name: z.string() }),
-  z.object({ type: z.literal('callback'), data: z.string() }),
+  z.object({ type: z.literal('callback'), data: z.string(), messageId: z.number().int().optional() }),
   z.object({
     type: z.literal('message'),
     message: z.object({
