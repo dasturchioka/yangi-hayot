@@ -1,5 +1,6 @@
 {
   "name": "yangi-hayot",
+  "description": "Yangi Hayot: Telegram bot, Mini App va admin-panel (turar-joy majmualari, Toshkent va Navoiy)",
   "private": true,
   "packageManager": "pnpm@12.4.1",
   "engines": {
