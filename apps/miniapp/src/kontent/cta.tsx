@@ -2,7 +2,7 @@ import { api } from '../api';
 import { useLang, useT, type MessageKey } from '../i18n';
 import { PhoneIcon } from '../icons';
 import { href } from '../router';
-import { showAlert } from '../telegram';
+import { openTel, showAlert } from '../telegram';
 import { useLoad } from '../useLoad';
 import { telHref } from './screens';
 
@@ -82,6 +82,7 @@ export function QongiroqButton({ planirovkaId, xonadonId }: { planirovkaId?: num
     <a
       className="button-secondary button-square"
       href={telefon ? telHref(telefon) : href({ name: 'ariza', planirovkaId, xonadonId })}
+      onClick={telefon ? (e) => openTel(e, telHref(telefon)) : undefined}
       aria-label={t('planirovka.qongiroq')}
       title={t('planirovka.qongiroq')}
     >

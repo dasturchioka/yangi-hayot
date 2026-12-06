@@ -2,7 +2,7 @@ import type { KontentResponse } from '@yh/shared';
 import { api } from '../api';
 import { useLang, useT } from '../i18n';
 import { ArizaButton, Loaded } from '../katalog/parts';
-import { openExternal } from '../telegram';
+import { openExternal, openTel } from '../telegram';
 import { useLoad } from '../useLoad';
 import './kontent.css';
 import { HisoblashButton, YozilishButton } from './cta';
@@ -126,7 +126,7 @@ function BizHaqimizda({ k }: { k: KontentResponse }) {
         <h2 className="h3">{t('kontent.aloqa')}</h2>
         <ul className="contact-list">
           <li>
-            <a className="contact-row" href={telHref(c.telefon)}>
+            <a className="contact-row" href={telHref(c.telefon)} onClick={(e) => openTel(e, telHref(c.telefon))}>
               <PhoneIcon />
               <span>
                 <span className="caption muted">{t('kontent.telefon')}</span>
@@ -172,7 +172,7 @@ function BizHaqimizda({ k }: { k: KontentResponse }) {
       </section>
 
       <div className="sticky-actions">
-        <a className="button-primary button-call" href={telHref(c.telefon)}>
+        <a className="button-primary button-call" href={telHref(c.telefon)} onClick={(e) => openTel(e, telHref(c.telefon))}>
           <PhoneIcon />
           {t('kontent.qongiroq')}
         </a>
