@@ -94,7 +94,7 @@ describe('Telegram update → server event', () => {
       callback_query: { id: 'cb1', from, chat_instance: 'x', data: 'lang:uz', message: { message_id: 5, date: 0, chat: privateChat } },
     } as unknown as Update);
 
-    expect(received[0]!.event).toEqual({ type: 'callback', data: 'lang:uz' });
+    expect(received[0]!.event).toEqual({ type: 'callback', data: 'lang:uz', messageId: 5 });
     expect(calls.map((c) => c.method)).toContain('answerCallbackQuery');
   });
 

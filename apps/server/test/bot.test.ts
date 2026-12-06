@@ -53,14 +53,16 @@ describe('/start', () => {
 
   it('after the language asks «Qayerda turasiz?» and sets the menu button; then greets', async () => {
     await botEvent(t, aziz, { type: 'start' });
-    const afterLang = await botEvent(t, aziz, { type: 'callback', data: 'lang:uz' });
+    const afterLang = await botEvent(t, aziz, { type: 'callback', data: 'lang:uz', messageId: 55 });
+
+    // no «Til: …» confirmation: the language prompt is deleted and the next question follows
+    expect(afterLang[0]).toEqual({ type: 'delete', chatId: '700000001', messageId: 55 });
+    expect(sends(afterLang)).toHaveLength(1);
 
     expect(afterLang.find((a) => a.type === 'menuButton')).toEqual({ type: 'menuButton', chatId: '700000001', text: 'Menyu' });
     const ask = sends(afterLang).at(-1)!;
     expect(ask.text).toBe('Qayerda turasiz?');
     expect(labels(ask.buttons)).toEqual(['Toshkent', 'Navoiy', 'Boshqa shahar']);
-    // the bottom keyboard is installed with the language
-    expect(sends(afterLang).find((a) => a.keyboard)?.keyboard).toEqual([['📱 Menyuni ochish', '📝 Ariza qoldirish']]);
 
     const actions = sends(await botEvent(t, aziz, { type: 'callback', data: 'shahar:navoiy' }));
 

@@ -21,8 +21,8 @@ export type BotEvent =
   | { type: 'start'; payload?: string }
   /** Any other `/command`, name without the slash (e.g. `welcome`, `restart`). */
   | { type: 'command'; name: string }
-  /** Inline button press (`callback_data`). */
-  | { type: 'callback'; data: string }
+  /** Inline button press (`callback_data`); `messageId` is the message the button was on. */
+  | { type: 'callback'; data: string; messageId?: number }
   /** Any other message in the private chat. */
   | { type: 'message'; message: BotIncomingMessage };
 
@@ -59,6 +59,8 @@ export type BotAction =
     }
   /** Copy a message (any kind, e.g. voice) from one chat to another. */
   | { type: 'copy'; chatId: string; fromChatId: string; messageId: number }
+  /** Delete a message in the chat (e.g. the language prompt once a language is chosen). */
+  | { type: 'delete'; chatId: string; messageId: number }
   /** The chat's menu button (left of the input field) opens the Mini App, labelled `text`. */
   | { type: 'menuButton'; chatId: string; text: string };
 

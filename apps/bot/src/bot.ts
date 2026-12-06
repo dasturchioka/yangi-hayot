@@ -47,7 +47,10 @@ export function createBot(opts: {
 /** Translates a Telegram update into the server event, or null if not handled. */
 export function toBotEvent(ctx: Context): BotEvent | null {
   const data = ctx.callbackQuery?.data;
-  if (data !== undefined) return { type: 'callback', data };
+  if (data !== undefined) {
+    const messageId = ctx.callbackQuery?.message?.message_id;
+    return messageId !== undefined ? { type: 'callback', data, messageId } : { type: 'callback', data };
+  }
 
   const msg = ctx.message;
   if (!msg) return null;
@@ -82,6 +85,10 @@ export async function executeActions(api: Api, actions: BotAction[], miniAppUrl:
 async function executeAction(api: Api, action: BotAction, miniAppUrl: string): Promise<void> {
   if (action.type === 'copy') {
     await api.copyMessage(action.chatId, action.fromChatId, action.messageId);
+    return;
+  }
+  if (action.type === 'delete') {
+    await api.deleteMessage(action.chatId, action.messageId);
     return;
   }
   if (action.type === 'menuButton') {
