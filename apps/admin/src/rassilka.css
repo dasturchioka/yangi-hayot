@@ -1,0 +1,235 @@
+/* ---- Rassilka: composer on the left, the phone preview beside it ---- */
+.bc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--yh-space-20);
+  align-items: start;
+}
+
+.bc-composer {
+  display: grid;
+  gap: 0;
+  padding: 0;
+}
+.bc-step {
+  display: grid;
+  gap: var(--yh-space-12);
+  margin: 0;
+  padding: var(--yh-space-20);
+  border: 0;
+  border-bottom: 1px solid var(--yh-line);
+  min-width: 0;
+}
+.bc-step legend {
+  float: left; /* lets the legend sit inside the padding like a heading */
+  width: 100%;
+  padding: 0;
+  font: var(--yh-title);
+  color: var(--yh-ink);
+}
+.bc-step textarea {
+  resize: vertical;
+  min-height: 150px;
+  line-height: 22px;
+}
+.bc-step textarea[aria-invalid='true'] {
+  border-color: var(--yh-status-error-fg);
+}
+.bc-step .field input::placeholder,
+.bc-step textarea::placeholder {
+  color: #7d8f86;
+}
+
+.bc-audience {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yh-space-8);
+}
+.bc-audience button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--yh-radius-pill);
+  font: 600 14px/20px var(--yh-font);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms var(--yh-ease-out);
+}
+.bc-audience button:active {
+  transform: scale(0.97);
+}
+.bc-audience button[aria-pressed='true'] {
+  border-color: var(--yh-primary);
+  background: var(--yh-primary);
+  color: var(--yh-on-primary);
+}
+.bc-count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: var(--yh-radius-pill);
+  background: var(--yh-surface);
+  color: var(--yh-ink-2);
+  font: 600 12px/20px var(--yh-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.bc-audience button[aria-pressed='true'] .bc-count {
+  background: rgb(255 255 255 / 0.2);
+  color: var(--yh-on-primary);
+}
+
+.bc-counter {
+  margin: calc(-1 * var(--yh-space-4)) 0 0;
+  font: var(--yh-caption);
+  color: var(--yh-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bc-counter.over {
+  color: var(--yh-status-error-fg);
+  font-weight: 600;
+}
+
+.bc-tabs {
+  justify-self: start;
+}
+
+.bc-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yh-space-12);
+  padding: var(--yh-space-20);
+}
+.bc-submit .primary {
+  min-height: var(--yh-button-h);
+  padding: 0 28px;
+  font-size: 15px;
+}
+
+/* Confirm step: the count is the whole question */
+.bc-confirm {
+  display: grid;
+  gap: var(--yh-space-20);
+}
+.bc-confirm-n {
+  margin: 0;
+  font: var(--yh-h2);
+  text-wrap: balance;
+}
+.bc-confirm-n b {
+  color: var(--yh-primary);
+  font-variant-numeric: tabular-nums;
+}
+.bc-confirm-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--yh-space-12);
+  margin: 0;
+}
+.bc-confirm-meta div {
+  padding: var(--yh-space-12);
+  border-radius: var(--yh-radius-control);
+  background: var(--yh-surface);
+  min-width: 0;
+}
+.bc-confirm-meta dt {
+  font: var(--yh-label);
+  color: var(--yh-muted);
+}
+.bc-confirm-meta dd {
+  margin: 2px 0 0;
+  font: var(--yh-title);
+  overflow-wrap: anywhere;
+}
+.bc-warn {
+  margin: 0;
+  padding: var(--yh-space-12) 14px;
+  border-radius: var(--yh-radius-control);
+  background: #fff4dc;
+  color: #6b4800;
+  font: var(--yh-caption);
+}
+.bc-confirm .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--yh-button-h);
+  padding: 0 28px;
+  font-size: 15px;
+}
+
+/* Preview: the bot chat as Telegram shows it (TelegramPreview.tsx) */
+.bc-preview {
+  position: sticky;
+  top: 28px;
+  display: grid;
+  gap: var(--yh-space-8);
+}
+.bc-preview-title {
+  margin: 0;
+  font: var(--yh-label);
+  color: var(--yh-ink-2);
+}
+/* History */
+.bc-table-wrap {
+  overflow-x: auto;
+}
+.bc-date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--yh-ink-2);
+}
+.bc-progress {
+  display: block;
+  width: 88px;
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--yh-line);
+}
+.bc-progress span {
+  display: block;
+  height: 100%;
+  background: var(--yh-primary);
+  transition: width 400ms var(--yh-ease-out);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .bc-grid {
+    grid-template-columns: 1fr;
+  }
+  .bc-preview {
+    position: static;
+    max-width: 400px;
+  }
+}
+@media (max-width: 640px) {
+  .bc-confirm-meta {
+    grid-template-columns: 1fr;
+  }
+  .bc-step,
+  .bc-submit {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-audience button,
+  .bc-progress span {
+    transition: none;
+  }
+}
