@@ -99,9 +99,14 @@ export function BizHaqimizdaScreen() {
   return <Loaded load={load}>{(k) => <BizHaqimizda k={k} />}</Loaded>;
 }
 
+/** Unfilled default texts look like «[XX]» / «[Sotuv ofisi manzili]»: hide them until the Administrator fills them in (Matnlar). */
+const isPlaceholder = (s: string) => s.trim().startsWith('[');
+
 function BizHaqimizda({ k }: { k: KontentResponse }) {
   const t = useT();
   const { bizHaqimizda: b, kontaktlar: c } = k;
+  const raqamlar = b.raqamlar.filter((r) => !isPlaceholder(r.qiymat));
+  const manzilBor = !isPlaceholder(c.manzil);
   return (
     <>
       <div className={b.foto ? 'about-hero' : 'about-hero about-hero-plain'}>
@@ -109,9 +114,9 @@ function BizHaqimizda({ k }: { k: KontentResponse }) {
         <h1 className="h2 balance">{b.sarlavha}</h1>
       </div>
 
-      {b.raqamlar.length > 0 && (
-        <div className="about-stats" style={{ gridTemplateColumns: `repeat(${Math.min(b.raqamlar.length, 3)}, 1fr)` }}>
-          {b.raqamlar.map((r, i) => (
+      {raqamlar.length > 0 && (
+        <div className="about-stats" style={{ gridTemplateColumns: `repeat(${Math.min(raqamlar.length, 3)}, 1fr)` }}>
+          {raqamlar.map((r, i) => (
             <div key={i} className="stat">
               <b>{r.qiymat}</b>
               <span className="caption">{r.nomi}</span>
@@ -134,6 +139,7 @@ function BizHaqimizda({ k }: { k: KontentResponse }) {
               </span>
             </a>
           </li>
+          {manzilBor && (
           <li>
             <div className="contact-row">
               <PinIcon />
@@ -148,6 +154,7 @@ function BizHaqimizda({ k }: { k: KontentResponse }) {
               )}
             </div>
           </li>
+          )}
           <li>
             <div className="contact-row">
               <ClockIcon />
