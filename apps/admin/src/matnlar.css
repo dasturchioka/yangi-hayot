@@ -1,0 +1,134 @@
+/* ---- «Matnlar va sozlamalar» (#13) ---- */
+.matnlar .tabs {
+  justify-self: start;
+  /* eight tabs: one line that scrolls sideways when the screen is narrower, never two ragged rows */
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.matnlar .tab {
+  flex: none;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.matn-form {
+  display: grid;
+  gap: var(--yh-space-12);
+}
+.matn-section {
+  display: grid;
+  gap: var(--yh-space-12);
+}
+.matn-section > header {
+  display: grid;
+  gap: var(--yh-space-4);
+}
+.matn-field {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--yh-space-12);
+}
+.matn-field textarea {
+  resize: vertical;
+  min-height: 72px;
+}
+.field .lang {
+  margin-left: var(--yh-space-4);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--yh-surface);
+  color: var(--yh-muted);
+  font: var(--yh-label);
+  letter-spacing: 0.04em;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.list-editor {
+  display: grid;
+  gap: var(--yh-space-8);
+}
+.list-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--yh-space-12);
+  align-items: start;
+  padding: var(--yh-space-12);
+  border-radius: var(--yh-radius-control);
+  background: var(--yh-surface);
+}
+.list-item.numbered {
+  grid-template-columns: 28px 1fr auto;
+}
+.list-n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  /* centred on the first input: label 18px + gap 4px + (input 44px − 28px) / 2 */
+  margin-top: 30px;
+  border-radius: 8px;
+  background: var(--yh-bg);
+  color: var(--yh-primary);
+  font: var(--yh-title);
+  font-variant-numeric: tabular-nums;
+}
+.list-body {
+  display: grid;
+  gap: var(--yh-space-8);
+  min-width: 0;
+}
+.list-actions {
+  display: flex;
+  gap: var(--yh-space-4);
+  margin-top: 26px; /* 36px buttons centred on the first input (see .list-n) */
+}
+/* on the tinted list rows the icon buttons sit on white chips */
+.list-actions .icon-button {
+  background: var(--yh-bg);
+  color: var(--yh-ink-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  .list-actions .icon-button:not(.danger):not(:disabled):hover {
+    background: var(--yh-status-free-bg);
+    color: var(--yh-primary);
+  }
+}
+.raqam-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: var(--yh-space-12);
+}
+
+/* «Xonadon tanlash» kvizi (its own tab) */
+.kviz-ranges {
+  display: grid;
+  gap: var(--yh-space-8);
+}
+.kviz-range {
+  display: grid;
+  grid-template-columns: 28px repeat(2, minmax(0, 200px)) 36px;
+  gap: var(--yh-space-12);
+  align-items: end;
+}
+.kviz-range .field {
+  min-width: 0;
+}
+.kviz-range input {
+  width: 100%;
+}
+.kviz-range .list-n {
+  margin: 0 0 8px;
+  background: var(--yh-surface);
+}
+.kviz-range .icon-button {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 900px) {
+  .matn-field,
+  .raqam-row {
+    grid-template-columns: 1fr;
+  }
+}

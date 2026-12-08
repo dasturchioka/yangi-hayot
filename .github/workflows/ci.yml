@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Never cancel a run of the deployed branch: it may be in the middle of a deploy.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/spec/1-yangi-mini-app' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: pnpm/action-setup@v4 # version from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Backup tests run pg_dump/pg_restore against the PostgreSQL 17 test container: client must be >= 17.
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo "PG_BIN_DIR=/usr/lib/postgresql/17/bin" >> "$GITHUB_ENV"
+      - run: pnpm typecheck
+      # Server API tests start PostgreSQL via Testcontainers (Docker is preinstalled on ubuntu-latest).
+      - run: pnpm test
+      - run: pnpm build
+
+  # CD: a green push to the branch the client sees goes to yangihayot.dasturchioka.uz.
+  # The deploy key may only run /usr/local/bin/yangihayot-deploy (deploy/ssh-deploy.sh).
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/spec/1-yangi-mini-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-yangihayot
+      cancel-in-progress: false
+    steps:
+      - name: Deploy over SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "root@$DEPLOY_HOST" "$GITHUB_REF_NAME"

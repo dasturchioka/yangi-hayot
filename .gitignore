@@ -7,6 +7,18 @@
 # Lokal muhit
 .env
 .env.*
+!.env.example
+deploy/server.env
+deploy/bot.env
+deploy/backups/
 node_modules/
 .DS_Store
 .scratch/
+
+# Build va test natijalari
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+deploy/media/
+apps/server/media/
