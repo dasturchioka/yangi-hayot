@@ -478,10 +478,12 @@ function Planirovka({ p }: { p: PlanirovkaDto }) {
           <span className="caption muted">{t('planirovka.fakt.xonalar')}</span>
           <b>{p.xonalar}</b>
         </div>
-        <div className={p.bosh > 0 ? 'fact fact-accent' : 'fact'}>
-          <span className="caption">{t('planirovka.fakt.bosh')}</span>
-          <b>{t('planirovka.fakt.boshN', { n: p.bosh })}</b>
-        </div>
+        {!(p.holat === 'sotuvda' && p.bosh === 0) && (
+          <div className={p.bosh > 0 ? 'fact fact-accent' : 'fact'}>
+            <span className="caption">{t('planirovka.fakt.bosh')}</span>
+            <b>{t('planirovka.fakt.boshN', { n: p.bosh })}</b>
+          </div>
+        )}
       </div>
 
       {p.holat === 'band' && <p className="note note-band">{t('holat.bandHint')}</p>}

@@ -238,7 +238,7 @@ export function PlanirovkaRow({
         {meta && <span className="caption">{meta}</span>}
         <span className="plan-price">{formatNarx(t, p.boshlangichNarx)}</span>
         <span className={`plan-holat plan-holat-${p.holat}`}>
-          {p.holat === 'sotuvda' ? t('bosh.count', { n: p.bosh }) : t(HOLAT_KEY[p.holat])}
+          {p.holat === 'sotuvda' && p.bosh > 0 ? t('bosh.count', { n: p.bosh }) : t(HOLAT_KEY[p.holat])}
         </span>
       </span>
     </>
