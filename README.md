@@ -83,6 +83,17 @@ docker compose exec -it server node dist/admin/create-admin-cli.js <login> admin
 docker compose exec server node dist/db/migrate-cli.js                   # migratsiyalar (start'da ham qo'llanadi)
 ```
 
+### Monitoring
+
+`deploy/monitor.sh` API, konteynerlar va bot navbatini tekshiradi, buzilsa Telegram'ga yozadi. Serverda bir marta:
+
+```sh
+echo 'ALERT_CHAT_ID=<chat id>' > /opt/yangi-hayot/deploy/monitor.env
+( crontab -l; echo '* * * * * /opt/yangi-hayot/deploy/monitor.sh >> /var/log/yangihayot-monitor.log 2>&1' ) | crontab -
+```
+
+Server butunlay o'chsa skript ham ishlamaydi: `/health` uchun tashqi uptime tekshiruvini ham qo'shing.
+
 ### Reveo CRM'ni ulash (egasi uchun)
 
 Bitimlar Reveo CRM'da (ADR 0006, shartnoma — `docs/reveo-crm-api.md`). Kalit bo'lmasa server xotiradagi soxta Reveo CRM bilan ishlaydi: Arizalar sotuv bo'limiga yetmaydi, admin-panelda «Reveo ulanmagan» banneri chiqadi. Quyidagi qiymatlar `deploy/server.env`ga yoziladi, keyin `server` qayta ishga tushiriladi. Id'larni kalit bilan `GET /pipelines` va `GET /fields` dan ham olish mumkin.

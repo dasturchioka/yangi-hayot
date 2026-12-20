@@ -22,3 +22,5 @@ coverage/
 *.tsbuildinfo
 deploy/media/
 apps/server/media/
+deploy/monitor.env
+deploy/.monitor-state

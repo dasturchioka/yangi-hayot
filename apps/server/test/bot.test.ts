@@ -284,7 +284,7 @@ describe('/restart and the permanent restart button', () => {
     await botEvent(t, admin, text('this must not become the welcome'));
 
     expect(labels(actions.at(-1)!.buttons)).toEqual(['📱 Открыть меню', '📅 Записаться на просмотр']);
-    expect(actions.find((a) => a.keyboard)?.keyboard).toEqual([['📱 Открыть меню', '📝 Оставить заявку']]);
+    expect(actions.find((a) => a.keyboard)?.keyboard).toEqual([['📱 Открыть меню', '📝 Оставить заявку'], ['🔄 Перезапустить']]);
     expect((await welcomeSeenBy(olga, 'ru')).text).not.toContain('must not');
   });
 
@@ -334,10 +334,15 @@ describe('text and voice messages (until the AI manager is connected)', () => {
     await botEvent(t, aziz, { type: 'callback', data: 'lang:uz' });
   });
 
-  it('sends no automatic reply to the Mijoz', async () => {
+  it('answers a free text with «Menyuni ochish» and «Ariza qoldirish» buttons (TZ 9-b)', async () => {
     const actions = await botEvent(t, aziz, text('Narxlar qancha?', 11));
 
-    expect(toMijoz(actions)).toEqual([]);
+    const [reply] = toMijoz(actions);
+    expect(toMijoz(actions)).toHaveLength(1);
+    expect(reply).toMatchObject({
+      type: 'send',
+      buttons: [[{ text: '📱 Menyuni ochish', startapp: '' }], [{ text: '📝 Ariza qoldirish', startapp: 'ariza' }]],
+    });
   });
 
   it('ignores an unknown command or an admin command from a Mijoz', async () => {
@@ -376,12 +381,22 @@ describe('text and voice messages (until the AI manager is connected)', () => {
     });
 
     expect(actions).toContainEqual({ type: 'copy', chatId: GROUP, fromChatId: '700000001', messageId: 12 });
+    expect(toMijoz(actions)).toHaveLength(1);
+  });
+
+  it('forwards a photo without replying (one album would reply once per photo)', async () => {
+    const actions = await botEvent(t, aziz, { type: 'message', message: { messageId: 14, kind: 'photo' } });
+
+    expect(actions).toContainEqual({ type: 'copy', chatId: GROUP, fromChatId: '700000001', messageId: 14 });
     expect(toMijoz(actions)).toEqual([]);
   });
 
-  it('does nothing when no managers group is configured', async () => {
+  it('does not claim the message reached a manager when no managers group is configured', async () => {
     await setSetting(t.db, 'managersGroupId', null, t.clock.now());
 
-    expect(await botEvent(t, aziz, text('Salom', 13))).toEqual([]);
+    const actions = await botEvent(t, aziz, text('Salom', 13));
+
+    expect(actions).toHaveLength(1);
+    expect((actions[0] as { text: string }).text).not.toContain('menejerga yubor');
   });
 });

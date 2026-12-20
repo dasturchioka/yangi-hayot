@@ -95,8 +95,11 @@ async function onMessage(ctx: Ctx, message: BotIncomingMessage): Promise<BotActi
   if (isRassilkaStep(ctx.mijoz.botStep) && (await isAdmin(ctx.deps.db, ctx.mijoz.telegramId))) {
     return continueRassilka(rassilkaCtx(ctx), message);
   }
-  // A free message gets no automatic reply: it only goes to the managers group, who answer themselves.
-  return toManagersGroup(ctx, message);
+  // TZ 9-b, until the AI-menejer (8-b) is connected: the message goes to the managers group and the
+  // Mijoz gets the two buttons. Only text and voice are answered (an album is one update per photo).
+  const forwarded = await toManagersGroup(ctx, message);
+  if (message.kind !== 'text' && message.kind !== 'voice') return forwarded;
+  return [fallbackReply(ctx, forwarded.length > 0), ...forwarded];
 }
 
 const RESTART_LABELS = LANGS.map((l) => texts(l).btnRestart);
@@ -110,6 +113,16 @@ const ARIZA_LABELS = LANGS.map((l) => texts(l).btnAriza);
 function openApp(ctx: Ctx, text: 'menuOpen' | 'arizaOpen', button: 'btnMenu' | 'btnAriza', startapp: string): BotAction {
   const t = texts(ctx.mijoz.lang);
   return { type: 'send', chatId: ctx.mijoz.telegramId, text: t[text], buttons: [[{ text: t[button], startapp }]] };
+}
+
+function fallbackReply(ctx: Ctx, forwarded: boolean): BotAction {
+  const t = texts(ctx.mijoz.lang);
+  return {
+    type: 'send',
+    chatId: ctx.mijoz.telegramId,
+    text: forwarded ? t.fallbackForwarded : t.fallback,
+    buttons: [[{ text: t.btnMenu, startapp: '' }], [{ text: t.btnAriza, startapp: 'ariza' }]],
+  };
 }
 
 /** /restart: forget unfinished steps (and, later, the AI dialog); keep contact, language, Manba, Arizalar. */
@@ -240,10 +253,10 @@ function askShahar(chatId: string, lang: Lang): BotAction {
   };
 }
 
-/** The persistent bottom keyboard: «Menyuni ochish» and «Ariza qoldirish». */
+/** The persistent bottom keyboard: «Menyuni ochish», «Ariza qoldirish» and restart (TZ 11-b). */
 function mainKeyboard(lang: Lang): string[][] {
   const t = texts(lang);
-  return [[t.btnMenu, t.btnAriza]];
+  return [[t.btnMenu, t.btnAriza], [t.btnRestart]];
 }
 
 /** The welcome message (salomlashish) in `lang`, as set with /welcome. */

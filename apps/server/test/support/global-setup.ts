@@ -15,11 +15,14 @@ declare module 'vitest' {
 let container: StartedPostgreSqlContainer | undefined;
 
 export async function setup(project: TestProject) {
-  container = await new PostgreSqlContainer('postgres:17-alpine').start();
-  const adminUrl = withDatabase(container.getConnectionUri(), 'postgres');
+  // TEST_PG_URL: run against an already running PostgreSQL (machines without Docker).
+  const external = process.env.TEST_PG_URL;
+  if (!external) container = await new PostgreSqlContainer('postgres:17-alpine').start();
+  const adminUrl = withDatabase(external ?? container!.getConnectionUri(), 'postgres');
 
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${TEMPLATE_DB} WITH (FORCE)`);
   await admin.query(`CREATE DATABASE ${TEMPLATE_DB}`);
   await admin.end();
 
