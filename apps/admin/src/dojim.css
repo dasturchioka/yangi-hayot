@@ -1,0 +1,131 @@
+/* ---- «Matnlar va sozlamalar» → «Dojim» (#17) ---- */
+.dojim-rules {
+  max-width: 72ch;
+  margin: 0;
+}
+
+.dojim {
+  display: grid;
+  gap: var(--yh-space-20);
+}
+.dojim-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--yh-space-20);
+}
+.dojim-head > div {
+  display: grid;
+  gap: var(--yh-space-4);
+  max-width: 72ch;
+}
+.dojim-langs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--yh-space-20);
+}
+.dojim-lang {
+  display: grid;
+  gap: var(--yh-space-8);
+  align-content: start;
+  min-width: 0;
+}
+.dojim-lang textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+/* An off ssenariy keeps its texts editable, only quieter. */
+.dojim.off .dojim-langs {
+  opacity: 0.55;
+  transition: opacity 160ms var(--yh-ease-out);
+}
+.dojim.off .dojim-langs:focus-within {
+  opacity: 1;
+}
+
+/* Placeholders: tap to insert at the caret. */
+.dojim-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yh-space-8);
+}
+button.token {
+  min-height: 28px;
+  padding: 0 var(--yh-space-12);
+  border: 1px solid var(--yh-line);
+  border-radius: var(--yh-radius-pill);
+  background: var(--yh-surface);
+  color: var(--yh-primary);
+  font: var(--yh-caption);
+  font-weight: 600;
+  transition: transform 140ms var(--yh-ease-out), background-color 140ms ease;
+}
+button.token:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.token:hover {
+    background: var(--yh-status-free-bg);
+  }
+}
+.dojim-tokens .counter {
+  margin-left: auto;
+}
+
+/* fixed width: «Yoqilgan» / «O'chirilgan» do not shift the switch */
+.dojim-switch-label {
+  display: inline-block;
+  min-width: 9ch;
+}
+
+/* Telegram-like preview of the message. */
+.tg-preview {
+  display: grid;
+  gap: var(--yh-space-4);
+  margin: 0;
+  padding: var(--yh-space-12);
+  border-radius: var(--yh-radius-control);
+  background: var(--yh-surface);
+}
+.tg-bubble {
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--yh-space-8) var(--yh-space-12);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--yh-bg);
+  box-shadow: 0 1px 2px rgba(11, 61, 42, 0.08);
+  font: var(--yh-body);
+  color: var(--yh-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tg-buttons {
+  display: grid;
+  gap: var(--yh-space-4);
+}
+.tg-button {
+  padding: 6px var(--yh-space-12);
+  border-radius: 10px;
+  background: rgba(11, 61, 42, 0.07);
+  color: var(--yh-ink-2);
+  font: var(--yh-caption);
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .dojim-langs {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.token,
+  .dojim.off .dojim-langs {
+    transition: none;
+  }
+}
