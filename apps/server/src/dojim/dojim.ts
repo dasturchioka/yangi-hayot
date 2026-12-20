@@ -340,7 +340,9 @@ export function createDojim(deps: DojimDeps): Dojim {
         }
         const p = await planirovka(d.planirovka_id);
         if (!p) return { ok: false, sabab: 'planirovka_yoq' };
-        if (p.bosh > 0) return { ok: false, sabab: 'bosh_bor' };
+        // No Xonadonlar entered yet: nothing is known to be taken.
+        const xonadonlar = await db.query(`SELECT 1 FROM xonadon WHERE planirovka_id = $1 LIMIT 1`, [p.id]);
+        if (p.bosh > 0 || !xonadonlar.rowCount) return { ok: false, sabab: 'bosh_bor' };
         const sevimli = await db.query(`SELECT 1 FROM sevimli WHERE mijoz_id = $1 AND planirovka_id = $2`, [d.mijoz_id, p.id]);
         if (!sevimli.rowCount) return { ok: false, sabab: 'sevimli_emas' };
         const variantlar = await oxshash(p);

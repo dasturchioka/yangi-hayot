@@ -59,6 +59,14 @@ describe('Katalog in the Mini App', () => {
     ]);
   });
 
+  it('shows a Planirovka with no Xonadonlar entered yet as Sotuvda, not Sotilgan', async () => {
+    const l = await seedLoyiha(t.db, { bloklar: [blok('A', [{ bosh: 0, bron: 0, sotilgan: 0 }])] });
+
+    const res = await get(`/api/katalog/planirovkalar/${l.bloklar[0]!.planirovkalar[0]!.id}`);
+
+    expect(res.json().planirovka).toMatchObject({ holat: 'sotuvda', bosh: 0 });
+  });
+
   it('opens a Sotilgan Planirovka too, so the Mini App can show it greyed out', async () => {
     const l = await seedLoyiha(t.db, { bloklar: [blok('A', [{ bosh: 0, bron: 0, sotilgan: 4 }])] });
 

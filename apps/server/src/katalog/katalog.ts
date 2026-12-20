@@ -56,9 +56,12 @@ export interface Katalog {
 
 export const KATALOG_TTL_MS = 30_000;
 
-/** Planirovka holati from its Xonadonlar' counts (ADR 0003). */
-export function planirovkaHolati(c: { bosh: number; bron: number }): PlanirovkaHolati {
-  if (c.bosh > 0) return 'sotuvda';
+/**
+ * Planirovka holati from its Xonadonlar' counts (ADR 0003). With no Xonadonlar entered yet nothing is
+ * known to be sold, so it stays Sotuvda (without a count).
+ */
+export function planirovkaHolati(c: { bosh: number; bron: number; sotilgan: number }): PlanirovkaHolati {
+  if (c.bosh > 0 || c.bosh + c.bron + c.sotilgan === 0) return 'sotuvda';
   if (c.bron > 0) return 'band';
   return 'sotilgan';
 }
