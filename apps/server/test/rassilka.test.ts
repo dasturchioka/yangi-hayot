@@ -110,8 +110,10 @@ describe('/broadcast in the bot', () => {
   it('/restart abandons an unfinished /broadcast', async () => {
     await botEvent(t, admin, { type: 'command', name: 'broadcast' });
     await botEvent(t, admin, { type: 'command', name: 'restart' });
-    // an ordinary message again: no rassilka prompt (and no automatic reply)
-    expect(sends(await botEvent(t, admin, text('Salom')))).toEqual([]);
+    // an ordinary message again: the 9-b fallback reply, no rassilka prompt
+    const replies = sends(await botEvent(t, admin, text('Salom')));
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ buttons: [[{ startapp: '' }], [{ startapp: 'ariza' }]] });
   });
 });
 
